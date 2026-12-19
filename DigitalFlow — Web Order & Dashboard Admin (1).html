@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DigitalFlow — Order Followers &amp; Likes</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            surface: '#0b1120',
+            panel: '#121b30',
+            panelSub: '#0e1628',
+            stroke: '#1f2d4a'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root { color-scheme: dark; }
+    html, body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #1f2d4a; border-radius: 9999px; }
+
+    .card {
+      background-color: #121b30;
+      border: 1px solid #1f2d4a;
+      border-radius: 1rem;
+    }
+    .view-panel { display: none; animation: fadeSlide 0.2s ease-out; }
+    .view-panel.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ig-grad { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); }
+    .tt-grad { background: linear-gradient(135deg, #00f2ea, #111827 52%, #ff0050); }
+    .wa-grad { background: linear-gradient(135deg, #25d366, #128c7e); }
+    .yt-grad { background: linear-gradient(135deg, #ff0033, #990000); }
+    .pkg-selected {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.12) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-[90vw] pointer-events-none"></div>
+
+  <!-- MODAL: Konfirmasi / Alert Kustom (Pengganti alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm card p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="confirm-title" class="text-base font-extrabold text-white">Konfirmasi</h3>
+        <p id="confirm-msg" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button type="button" id="confirm-cancel-btn" onclick="closeConfirmModal()" class="min-h-[42px] px-4 rounded-xl text-xs font-semibold bg-[#0b1120] border border-[#1f2d4a] text-slate-300 hover:bg-[#1f2d4a]/50">Batal</button>
+        <button type="button" id="confirm-ok-btn" class="min-h-[42px] px-4 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Struk Order Berhasil -->
+  <div id="receipt-modal" class="fixed inset-0 z-[75] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md card shadow-2xl overflow-hidden">
+      <div class="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-extrabold text-sm">✓</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-emerald-300">Order Berhasil Masuk!</h3>
+            <p class="text-[10px] text-emerald-200/80">Tanpa perlu chat WA — langsung masuk antrian</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeReceiptModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-[#1f2d4a]">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <!-- Kode Order -->
+        <div class="p-3 rounded-xl bg-[#0b1120] border border-emerald-500/30 text-center space-y-1.5">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Simpan Kode Order Ini</p>
+          <p id="rcp-code" class="text-xl font-extrabold text-emerald-400 tracking-wide tabular-nums select-all">ORD-0000</p>
+          <button type="button" onclick="copyText(document.getElementById('rcp-code').textContent, 'Kode order disalin!')" class="min-h-[34px] px-3 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30">
+            Salin Kode Order
+          </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-1.5 tabular-nums">
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Paket</span><span id="rcp-pkg" class="font-bold text-white text-right">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Jumlah</span><span id="rcp-qty" class="font-semibold text-slate-200 text-right">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Target</span><span id="rcp-target" class="font-semibold text-cyan-300 text-right break-all">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Metode Bayar</span><span id="rcp-pay" class="font-semibold text-slate-200 text-right">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Bukti Transfer</span><span id="rcp-proof" class="font-semibold text-slate-200 text-right">-</span></div>
+          <div class="flex justify-between gap-2 pt-1.5 border-t border-[#1f2d4a]"><span class="text-slate-300 font-semibold">Total Bayar</span><span id="rcp-total" class="font-extrabold text-emerald-400 text-sm">Rp0</span></div>
+        </div>
+
+        <p class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/25 p-2.5 rounded-xl leading-relaxed">
+          Pastikan kamu sudah transfer sesuai nominal dan akun <b>tidak di-private</b>. Kamu bisa memantau status proses &amp; ajukan garansi drop 30%+ di tab <b>Cek Order</b>.
+        </p>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="trackFromReceipt()" class="min-h-[44px] rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Lacak Order Ini</button>
+          <button type="button" onclick="closeReceiptModal()" class="min-h-[44px] rounded-xl text-xs font-semibold bg-[#0b1120] border border-[#1f2d4a] text-slate-200">Order Lagi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Klaim Garansi Drop 30%+ (Pembeli) -->
+  <div id="warranty-modal" class="fixed inset-0 z-[75] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md card shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#1f2d4a] flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-300">Ajukan Klaim Garansi (Drop 30%+)</h3>
+        <button type="button" onclick="closeWarrantyModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-[#1f2d4a]">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p class="text-slate-300 leading-relaxed">
+          Kode Order: <b id="war-order-code" class="text-white">-</b><br />
+          Target: <b id="war-order-target" class="text-cyan-300 break-all">-</b>
+        </p>
+        <div>
+          <label for="war-current-count" class="block text-[11px] font-semibold text-slate-300 mb-1">Jumlah Followers / Likes Saat Ini *</label>
+          <input id="war-current-count" type="number" min="0" placeholder="Contoh: 1450" class="w-full min-h-[42px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm font-bold text-white tabular-nums focus:border-rose-400 focus:outline-none" />
+        </div>
+        <div>
+          <label for="war-note" class="block text-[11px] font-semibold text-slate-300 mb-1">Catatan Tambahan (Opsional)</label>
+          <textarea id="war-note" rows="2" placeholder="Mis. drop sejak kemarin, akun tidak pernah di-private..." class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-xs text-white focus:border-rose-400 focus:outline-none"></textarea>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="submitWarrantyClaim()" class="flex-1 min-h-[44px] rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white">Kirim Klaim Garansi</button>
+          <button type="button" onclick="closeWarrantyModal()" class="px-4 min-h-[44px] rounded-xl text-xs font-semibold bg-[#0b1120] border border-[#1f2d4a] text-slate-300">Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Perbesar Foto QRIS (Untuk Memudahkan Scan di HP) -->
+  <div id="qris-zoom-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4" onclick="closeQrisZoom()">
+    <div class="w-full max-w-sm bg-white rounded-2xl p-4 shadow-2xl space-y-3 text-slate-900" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <div>
+          <p class="text-xs font-extrabold tracking-tight" id="qris-zoom-merchant">DIGITALFLOW, BNJRMSN</p>
+          <p class="text-[10px] text-slate-500 font-semibold tabular-nums" id="qris-zoom-nmid">NMID: ID1026533887299</p>
+        </div>
+        <button type="button" onclick="closeQrisZoom()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="flex items-center justify-center bg-slate-50 rounded-xl p-2 border border-slate-200">
+        <img id="qris-zoom-img" src="./qris-digitalflow.jpg" alt="QRIS DigitalFlow" class="w-full max-h-[65vh] object-contain rounded-lg" />
+      </div>
+      <p class="text-[10px] text-center text-slate-500">Screenshot atau scan langsung dari aplikasi e-wallet / m-banking berlogo QRIS.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: Perbesar Foto Bukti Transfer -->
+  <div id="proof-zoom-modal" class="fixed inset-0 z-[82] hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4" onclick="closeProofZoom()">
+    <div class="w-full max-w-md card p-3.5 shadow-2xl space-y-2.5" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-2 border-b border-[#1f2d4a] pb-2">
+        <div class="min-w-0">
+          <p id="proof-zoom-title" class="text-xs font-extrabold text-white truncate">Bukti Transfer</p>
+          <p id="proof-zoom-sub" class="text-[10px] text-slate-400 truncate">-</p>
+        </div>
+        <button type="button" onclick="closeProofZoom()" class="w-8 h-8 rounded-lg bg-[#0b1120] border border-[#1f2d4a] text-slate-300 hover:text-white font-bold shrink-0">✕</button>
+      </div>
+      <div class="flex items-center justify-center bg-[#0b1120] rounded-xl p-2 border border-[#1f2d4a]">
+        <img id="proof-zoom-img" src="" alt="Bukti Transfer" class="w-full max-h-[70vh] object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Proses Order 1-per-1 (Admin) -->
+  <div id="process-modal" class="fixed inset-0 z-[75] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div class="w-full max-w-lg card shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <!-- Header -->
+      <div class="px-4 py-3 bg-[#0e1628] border-b border-[#1f2d4a] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Proses Order 1-per-1</p>
+          <h3 id="pm-code" class="text-sm font-extrabold text-white truncate tabular-nums">ORD-</h3>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="pm-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold">-</span>
+          <button type="button" onclick="closeProcessModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-[#1f2d4a]">✕</button>
+        </div>
+      </div>
+
+      <!-- Body Scrollable -->
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <!-- Info Garansi jika ada klaim -->
+        <div id="pm-warranty-alert" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 space-y-1">
+          <p class="font-extrabold text-[11px]">⚠️ KLAIM GARANSI DROP 30%+</p>
+          <p id="pm-warranty-detail" class="text-[11px] leading-relaxed">-</p>
+        </div>
+
+        <!-- Kotak Target & Qty (Siap Copy ke SMM Panel) -->
+        <div class="p-3 rounded-xl bg-[#0b1120] border border-emerald-500/30 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Paket & Platform</p>
+              <p id="pm-pkg" class="text-sm font-extrabold text-white">-</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Qty</p>
+              <button type="button" id="pm-copy-qty" class="px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-300 font-extrabold text-xs tabular-nums">0</button>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[#1f2d4a]">
+            <p class="text-[10px] text-slate-400 uppercase font-semibold mb-1">Target (Username / Link Postingan)</p>
+            <div class="flex items-center gap-2">
+              <p id="pm-target" class="flex-1 text-xs font-bold text-cyan-300 break-all bg-[#121b30] px-2.5 py-2 rounded-lg border border-[#1f2d4a] select-all">-</p>
+              <button type="button" id="pm-copy-target" class="min-h-[38px] px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] shrink-0">Salin</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail Pembayaran & Pembeli -->
+        <div class="grid grid-cols-2 gap-2 tabular-nums">
+          <div class="p-2.5 rounded-xl bg-[#0b1120] border border-[#1f2d4a]">
+            <p class="text-[10px] text-slate-400">Nominal Total</p>
+            <p id="pm-total" class="text-sm font-extrabold text-emerald-400">Rp0</p>
+            <p id="pm-pay-method" class="text-[10px] text-slate-300 mt-0.5">-</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#0b1120] border border-[#1f2d4a]">
+            <p class="text-[10px] text-slate-400">Waktu Order Masuk</p>
+            <p id="pm-time" class="text-xs font-bold text-white">-</p>
+            <p id="pm-payer" class="hidden text-[10px] text-slate-400 truncate mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-1 text-[11px]">
+          <p><span class="text-slate-400">Jumlah Awal:</span> <b id="pm-start-count" class="text-slate-200 tabular-nums">-</b></p>
+          <p id="pm-legacy-row" class="hidden text-slate-400"><span class="text-slate-400">Info Tambahan:</span> <span id="pm-legacy-info" class="text-slate-200">-</span></p>
+        </div>
+
+        <!-- Bukti Transfer Pembeli -->
+        <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Bukti Transfer Pembeli</p>
+            <button type="button" id="pm-proof-zoom-btn" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30">Perbesar</button>
+          </div>
+          <div id="pm-proof-img-wrap" class="hidden">
+            <button type="button" id="pm-proof-thumb-btn" class="w-full flex justify-center bg-[#121b30] rounded-xl p-1.5 border border-[#1f2d4a] hover:border-emerald-500/50 transition">
+              <img id="pm-proof-img" src="" alt="Bukti Transfer Pembeli" class="max-h-52 w-auto object-contain rounded-lg" />
+            </button>
+            <p id="pm-proof-name" class="text-[10px] text-slate-400 mt-1 truncate">-</p>
+          </div>
+          <p id="pm-proof-empty" class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg p-2">
+            Pembeli belum mengunggah foto bukti transfer (data order lama).
+          </p>
+        </div>
+
+        <!-- Form Catatan Admin & ID Panel -->
+        <div class="space-y-2.5 pt-1">
+          <div>
+            <label for="pm-panel-id" class="block text-[11px] font-semibold text-slate-300 mb-1">ID Order Supplier / Catatan Internal (Privat)</label>
+            <input id="pm-panel-id" type="text" placeholder="Mis. #129843 MedanPedia / modal Rp22.000" class="w-full min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-xs text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="pm-admin-note" class="block text-[11px] font-semibold text-slate-300 mb-1">Pesan untuk Pembeli (Muncul di Cek Order)</label>
+            <textarea id="pm-admin-note" rows="2" placeholder="Mis. Pembayaran diterima, pesanan sedang masuk bertahap..." class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Tombol Ubah Status Cepat -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="updateActiveOrderStatus('diproses')" class="min-h-[42px] px-3 rounded-xl text-xs font-bold bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300">▶ Mulai Proses</button>
+          <button type="button" onclick="updateActiveOrderStatus('selesai')" class="min-h-[42px] px-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">✅ Tandai Selesai</button>
+          <button type="button" onclick="updateActiveOrderStatus('batal')" class="min-h-[40px] px-3 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300">✕ Batal / Ditolak</button>
+          <button type="button" onclick="saveActiveOrderNotesOnly()" class="min-h-[40px] px-3 rounded-xl text-xs font-semibold bg-[#0b1120] hover:bg-[#1f2d4a]/60 border border-[#1f2d4a] text-slate-200">Simpan Catatan</button>
+        </div>
+
+        <!-- Aksi Antrian Lanjutan & Hapus -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#1f2d4a]">
+          <button type="button" onclick="askDeleteActiveOrder()" class="min-h-[38px] px-3 rounded-xl text-[11px] font-semibold text-rose-400 hover:bg-rose-500/15">🗑 Hapus Order</button>
+          <button type="button" onclick="openNextPendingOrder()" class="min-h-[38px] px-4 rounded-xl text-[11px] font-bold bg-[#1f2d4a] hover:bg-[#2a3c61] text-white">Order Berikutnya →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER KOMPAK (Safe Area Top untuk Mobile) -->
+  <header class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-b border-[#1f2d4a] safe-top">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5">
+      <div class="flex items-center justify-between gap-2 pb-2.5 pt-1">
+        <!-- Brand (Ketuk 5x cepat untuk akses rahasia pemilik) -->
+        <div onclick="handleSecretAdminTap()" class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none" title="DigitalFlow">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
+            <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-2 10h7l-7 10 2-10H6l7-10z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="hdr-shop-name" class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">DigitalFlow</h1>
+              <span id="hdr-store-status" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">OPEN</span>
+            </div>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 truncate">Order Langsung • Tanpa Password • Garansi Drop 30%+</p>
+          </div>
+        </div>
+
+        <!-- Status Koneksi Sinkronisasi -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#121b30] border border-[#1f2d4a] shrink-0">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-label" class="text-[10px] font-semibold text-slate-300">Menghubungkan</span>
+        </div>
+      </div>
+
+      <!-- Navigasi Utama (Tab Admin disembunyikan untuk buyer) -->
+      <nav id="main-nav" class="grid grid-cols-2 gap-1.5 pb-2" aria-label="Navigasi Utama">
+        <button type="button" data-view="order" class="nav-btn active min-h-[42px] px-2 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+          <span>Pesan</span>
+        </button>
+        <button type="button" data-view="track" class="nav-btn min-h-[42px] px-2 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium border border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#121b30] transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Cek Order</span>
+        </button>
+        <button type="button" id="nav-admin-btn" data-view="admin" class="nav-btn relative hidden min-h-[42px] px-2 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium border border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#121b30] transition">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Admin</span>
+          <span id="hdr-admin-badge" class="hidden px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-500 text-slate-950 tabular-nums">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Banner Mode Preview Lokal (Muncul bila backend cloud belum aktif) -->
+  <div id="demo-banner" class="hidden max-w-5xl w-full mx-auto px-3 sm:px-5 pt-3">
+    <div id="demo-banner-text" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 leading-relaxed">
+      ℹ️ <b>Mode Simulasi Sesi:</b> Koneksi database online belum aktif. Pastikan Anonymous Authentication &amp; Firestore Database di Firebase Console sudah diaktifkan.
+    </div>
+  </div>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 safe-bottom">
+
+    <!-- ================================================================== -->
+    <!-- VIEW 1: FORM ORDER PEMBELI (Tanpa Perlu WA)                        -->
+    <!-- ================================================================== -->
+    <section id="view-order" class="view-panel active space-y-4">
+
+      <!-- Banner Toko Tutup -->
+      <div id="store-closed-banner" class="hidden p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs leading-relaxed">
+        🔒 <b>Toko Sedang Tutup Sementara.</b> Kami sedang menyelesaikan antrian sebelumnya. Silakan kembali beberapa saat lagi atau cek status order lama kamu di tab <b>Cek Order</b>.
+      </div>
+
+      <!-- Trust Badges -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="p-2.5 rounded-xl bg-[#121b30] border border-[#1f2d4a]">
+          <p class="text-sm">🛡️</p>
+          <p class="text-[10px] sm:text-xs font-bold text-white mt-0.5">Garansi 30%+</p>
+          <p id="trust-warranty-days" class="text-[9px] text-slate-400">Masa 30 hari</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-[#121b30] border border-[#1f2d4a]">
+          <p class="text-sm">🔒</p>
+          <p class="text-[10px] sm:text-xs font-bold text-white mt-0.5">Tanpa Password</p>
+          <p class="text-[9px] text-slate-400">Cukup user/link</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-[#121b30] border border-[#1f2d4a]">
+          <p class="text-sm">⚡</p>
+          <p class="text-[10px] sm:text-xs font-bold text-white mt-0.5">Langsung Web</p>
+          <p class="text-[9px] text-slate-400">Tanpa ribet WA</p>
+        </div>
+      </div>
+
+      <form id="order-form" onsubmit="handleOrderSubmit(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- KOLOM KIRI: Pilih Paket -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="card p-3.5 sm:p-4 space-y-3.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold flex items-center justify-center">1</span>
+                Pilih Layanan &amp; Jumlah (Kelipatan 100)
+              </h2>
+              <!-- Filter Platform -->
+              <div class="inline-flex rounded-xl bg-[#0b1120] p-1 border border-[#1f2d4a] text-[11px] overflow-x-auto no-scrollbar max-w-full">
+                <button type="button" data-plat="all" onclick="filterPlatform('all')" class="plat-btn shrink-0 px-2.5 py-1 rounded-lg font-bold bg-[#1f2d4a] text-white">Semua</button>
+                <button type="button" data-plat="instagram" onclick="filterPlatform('instagram')" class="plat-btn shrink-0 px-2.5 py-1 rounded-lg font-medium text-slate-400">IG</button>
+                <button type="button" data-plat="tiktok" onclick="filterPlatform('tiktok')" class="plat-btn shrink-0 px-2.5 py-1 rounded-lg font-medium text-slate-400">TikTok</button>
+                <button type="button" data-plat="whatsapp" onclick="filterPlatform('whatsapp')" class="plat-btn shrink-0 px-2.5 py-1 rounded-lg font-medium text-slate-400">WA</button>
+                <button type="button" data-plat="youtube" onclick="filterPlatform('youtube')" class="plat-btn shrink-0 px-2.5 py-1 rounded-lg font-medium text-slate-400">YouTube</button>
+              </div>
+            </div>
+
+            <!-- Grid Kartu Layanan (4 Layanan Utama) -->
+            <div id="packages-grid" class="grid grid-cols-2 gap-2.5"></div>
+
+            <!-- Pemilih Jumlah Kelipatan 100 -->
+            <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <p class="text-[11px] font-bold text-white">Jumlah Order (Kelipatan 100)</p>
+                  <p id="qty-discount-hint" class="text-[10px] text-emerald-400 font-semibold tabular-nums">Diskon otomatis makin banyak makin hemat</p>
+                </div>
+                <span id="qty-discount-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 tabular-nums">-0%</span>
+              </div>
+
+              <!-- Preset Cepat Kelipatan 100 -->
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="qty-presets">
+                <button type="button" data-qty="100" onclick="setOrderQty(100)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">100</button>
+                <button type="button" data-qty="200" onclick="setOrderQty(200)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">200</button>
+                <button type="button" data-qty="300" onclick="setOrderQty(300)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">300</button>
+                <button type="button" data-qty="500" onclick="setOrderQty(500)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">500</button>
+                <button type="button" data-qty="1000" onclick="setOrderQty(1000)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">1.000</button>
+                <button type="button" data-qty="2000" onclick="setOrderQty(2000)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">2.000</button>
+                <button type="button" data-qty="5000" onclick="setOrderQty(5000)" class="qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition tabular-nums">5.000</button>
+              </div>
+
+              <!-- Stepper -100 / Input / +100 -->
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="changeQty(-100)" class="min-h-[42px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-xs font-extrabold text-white hover:bg-[#1f2d4a] shrink-0 tabular-nums">−100</button>
+                <input id="ord-qty-input" type="number" step="100" min="100" max="50000" value="100" oninput="onCustomQtyInput(false)" onchange="onCustomQtyInput(true)" class="flex-1 min-h-[42px] px-3 rounded-xl bg-[#121b30] border border-emerald-500/40 text-center text-sm font-extrabold text-emerald-400 tabular-nums focus:border-emerald-400 focus:outline-none" />
+                <button type="button" onclick="changeQty(100)" class="min-h-[42px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-xs font-extrabold text-white hover:bg-[#1f2d4a] shrink-0 tabular-nums">+100</button>
+              </div>
+
+              <!-- Toggle Tabel Harga Tier -->
+              <div class="pt-1 border-t border-[#1f2d4a]">
+                <button type="button" onclick="toggleTierTable()" class="w-full flex items-center justify-between text-[11px] font-semibold text-slate-300 hover:text-emerald-300 py-1">
+                  <span id="tier-toggle-label">Lihat Tabel Harga Kelipatan 100</span>
+                  <svg id="tier-toggle-icon" class="w-3.5 h-3.5 text-slate-400 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="tier-table-wrap" class="hidden pt-2">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] tabular-nums" id="tier-table-grid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Data Target -->
+          <div class="card p-3.5 sm:p-4 space-y-3">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold flex items-center justify-center">2</span>
+              Data Target
+            </h2>
+
+            <div>
+              <label for="ord-target" id="lbl-ord-target" class="block text-[11px] font-semibold text-slate-300 mb-1">Username Instagram / Link Profil *</label>
+              <input id="ord-target" type="text" required placeholder="Contoh: @namatoko_kamu" class="w-full min-h-[44px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm font-medium text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none" />
+              <p id="hint-ord-target" class="text-[10px] text-amber-300/90 mt-1">⚠️ Akun WAJIB publik (tidak di-private) dan jangan ganti username selama proses.</p>
+            </div>
+
+            <div>
+              <label for="ord-start-count" class="block text-[11px] font-semibold text-slate-300 mb-1">Jumlah Awal (Opsional)</label>
+              <input id="ord-start-count" type="number" min="0" placeholder="Acuan garansi drop 30%+" class="w-full min-h-[42px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-xs text-white tabular-nums placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: Pembayaran & Ringkasan -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="card p-3.5 sm:p-4 space-y-3.5">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold flex items-center justify-center">3</span>
+              Pembayaran &amp; Konfirmasi
+            </h2>
+
+            <!-- Metode Bayar Tunggal: QRIS -->
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0b1120] border border-emerald-500/30">
+              <div class="min-w-0">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Metode Pembayaran</p>
+                <p class="text-xs font-extrabold text-white mt-0.5">QRIS <span class="font-medium text-slate-400">(Semua E-Wallet &amp; m-Banking)</span></p>
+              </div>
+              <span class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold tracking-wider shrink-0">QRIS</span>
+              <input id="ord-pay-method" type="hidden" value="QRIS" />
+            </div>
+
+            <!-- Info Tujuan Bayar -->
+            <div class="p-3 rounded-xl bg-[#0b1120] border border-blue-500/30 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-300">Tujuan Pembayaran</span>
+                <button type="button" onclick="copyCurrentPaymentDest()" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/20 text-blue-300 hover:bg-blue-500/30">Salin</button>
+              </div>
+              <p id="pay-dest-text" class="text-xs font-bold text-white leading-relaxed whitespace-pre-line">Memuat info pembayaran...</p>
+
+              <!-- Kartu Visual QRIS DigitalFlow -->
+              <div id="qris-card" class="rounded-xl bg-white text-slate-900 p-3 space-y-2 shadow-inner">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                  <div class="min-w-0">
+                    <span class="inline-block px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold tracking-wider">QRIS • GPN</span>
+                    <p id="qris-merchant-lbl" class="text-xs font-extrabold text-slate-900 mt-0.5 truncate">DIGITALFLOW, BNJRMSN</p>
+                  </div>
+                  <button type="button" onclick="copyQrisNmid()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">Salin NMID</button>
+                </div>
+
+                <!-- Foto QRIS (Otomatis Tampil Bila File / URL Tersedia) -->
+                <div id="qris-img-wrap" class="hidden flex-col items-center gap-1.5">
+                  <button type="button" onclick="openQrisZoom()" class="w-full flex justify-center bg-slate-50 rounded-xl p-1.5 border border-slate-200 hover:border-emerald-500 transition">
+                    <img id="qris-img" src="./qris-digitalflow.jpg" alt="QRIS DIGITALFLOW, BNJRMSN" class="w-full max-w-[230px] h-auto rounded-lg object-contain" />
+                  </button>
+                  <p class="text-[10px] text-slate-500 font-medium">Ketuk gambar QRIS untuk memperbesar</p>
+                </div>
+
+                <!-- Fallback Aman Saat File Foto Belum Terpasang di Preview/Hosting -->
+                <div id="qris-fallback" class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-center space-y-1">
+                  <p class="text-[11px] font-extrabold text-slate-800">NMID: <span id="qris-nmid-val" class="tabular-nums select-all">ID1026533887299</span></p>
+                  <p id="qris-meta-val" class="text-[10px] text-slate-500 tabular-nums">Terminal A01 • Dicetak oleh 93600914</p>
+                  <p class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5 leading-relaxed mt-1.5">
+                    File foto QRIS belum terdeteksi. Untuk menampilkan gambar QR, buka <b>Admin → Toko &amp; Harga → Upload Foto QRIS dari Galeri</b> lalu simpan (atau taruh file <code>qris-digitalflow.jpg</code> satu folder dengan web ini).
+                  </p>
+                </div>
+
+                <p class="text-[9px] text-center text-slate-500 font-semibold tracking-wide">SATU QRIS UNTUK SEMUA • DANA / GoPay / OVO / ShopeePay / m-Banking</p>
+              </div>
+            </div>
+
+            <!-- Upload Foto Bukti Transfer (Wajib) -->
+            <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-[11px] font-bold text-slate-200">Upload Bukti Transfer (Screenshot) *</label>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Wajib</span>
+              </div>
+              <input id="ord-proof-file" type="file" accept="image/*" class="hidden" onchange="handleProofFileUpload(event)" />
+
+              <!-- State Kosong: Area Tap Pilih Foto -->
+              <button type="button" id="ord-proof-drop" onclick="document.getElementById('ord-proof-file').click()"
+                class="w-full min-h-[86px] px-3 py-3 rounded-xl border border-dashed border-[#2b3d63] hover:border-emerald-500/60 bg-[#121b30]/70 hover:bg-emerald-500/5 flex flex-col items-center justify-center gap-1 text-center transition">
+                <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span class="text-xs font-bold text-white">Pilih Foto / Screenshot Bukti Transfer</span>
+                <span class="text-[10px] text-slate-400">JPG / PNG / WebP • Otomatis dikompresi biar ringan</span>
+              </button>
+
+              <!-- State Terisi: Preview Bukti Transfer -->
+              <div id="ord-proof-preview-wrap" class="hidden p-2 rounded-xl bg-[#121b30] border border-emerald-500/35 space-y-2">
+                <div class="flex items-center gap-2.5">
+                  <button type="button" onclick="openOrderProofZoom()" class="w-16 h-16 rounded-lg overflow-hidden border border-[#1f2d4a] bg-[#0b1120] shrink-0">
+                    <img id="ord-proof-preview-img" src="" alt="Preview Bukti Transfer" class="w-full h-full object-cover" />
+                  </button>
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <p id="ord-proof-name" class="text-[11px] font-bold text-emerald-300 truncate">bukti.jpg</p>
+                    <p id="ord-proof-meta" class="text-[10px] text-slate-400 tabular-nums">Siap dikirim bersama order</p>
+                    <div class="flex items-center gap-1.5 pt-1">
+                      <button type="button" onclick="openOrderProofZoom()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">Lihat</button>
+                      <button type="button" onclick="document.getElementById('ord-proof-file').click()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[#0b1120] text-slate-200 border border-[#1f2d4a]">Ganti</button>
+                      <button type="button" onclick="clearProofUpload()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Hapus</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p id="ord-proof-err" class="hidden text-[11px] font-semibold text-rose-400">⚠️ Wajib upload foto bukti transfer sebelum mengirim order.</p>
+              <p class="text-[10px] text-slate-400 leading-relaxed">Lampirkan screenshot bukti transfer yang jelas agar pesanan bisa langsung diverifikasi tanpa perlu chat WA.</p>
+            </div>
+
+            <!-- Ringkasan Harga -->
+            <div class="p-3.5 rounded-xl bg-[#0b1120] border border-emerald-500/25 space-y-2 text-xs tabular-nums">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Layanan</span><span id="sum-pkg" class="font-bold text-white text-right">-</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Total Unit</span><span id="sum-qty" class="font-semibold text-slate-200">0</span></div>
+              <div id="sum-discount-row" class="hidden flex justify-between gap-2 text-[11px]">
+                <span class="text-slate-400">Harga Normal</span>
+                <span class="text-right">
+                  <s id="sum-normal" class="text-slate-500 mr-1">Rp0</s>
+                  <b id="sum-disc-pill" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">-0%</b>
+                </span>
+              </div>
+              <div class="flex justify-between gap-2 pt-2 border-t border-[#1f2d4a] items-center">
+                <span class="font-bold text-slate-200">Total Bayar</span>
+                <span id="sum-total" class="text-xl font-extrabold text-emerald-400">Rp0</span>
+              </div>
+            </div>
+
+            <!-- Checkbox Persetujuan -->
+            <label class="flex items-start gap-2.5 text-[11px] text-slate-300 cursor-pointer leading-relaxed">
+              <input id="ord-agree" type="checkbox" required class="w-4 h-4 mt-0.5 rounded accent-emerald-500 shrink-0" />
+              <span>Saya sudah memastikan <b>akun publik (tidak di-private)</b>, tidak meminta password, dan siap simpan Kode Order setelah kirim.</span>
+            </label>
+
+            <button type="submit" id="btn-submit-order" class="w-full min-h-[48px] rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition disabled:opacity-50">
+              Kirim Order Sekarang
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 2: CEK STATUS ORDER & KLAIM GARANSI                           -->
+    <!-- ================================================================== -->
+    <section id="view-track" class="view-panel space-y-4">
+      <div class="card p-4 sm:p-5 space-y-4 max-w-2xl mx-auto">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Cek Status Order &amp; Klaim Garansi</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Masukkan Kode Order yang kamu dapat saat memesan (contoh: <code class="text-emerald-300">ORD-261219-A4K9</code>).</p>
+        </div>
+
+        <form onsubmit="handleTrackSearch(event)" class="flex gap-2">
+          <input id="track-code-inp" type="text" placeholder="Masukkan Kode Order..." class="flex-1 min-h-[44px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm font-bold text-white uppercase placeholder:normal-case placeholder:font-normal placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none" />
+          <button type="submit" class="min-h-[44px] px-5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shrink-0">Cek</button>
+        </form>
+
+        <!-- Hasil Pencarian -->
+        <div id="track-result" class="hidden space-y-4 pt-2 border-t border-[#1f2d4a]"></div>
+        <div id="track-empty" class="hidden p-4 rounded-xl bg-[#0b1120] border border-rose-500/30 text-xs text-rose-300 text-center">
+          Kode Order tidak ditemukan. Pastikan penulisan sudah benar (tanpa spasi tambahan).
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 3: DASHBOARD ADMIN (KHUSUS PEMILIK — TERKUNCI PIN)            -->
+    <!-- ================================================================== -->
+    <section id="view-admin" class="view-panel space-y-4">
+
+      <!-- STATE A: SETUP PIN PERTAMA KALI -->
+      <div id="admin-setup-card" class="hidden card p-5 max-w-md mx-auto space-y-4">
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 mx-auto flex items-center justify-center text-2xl">🔐</div>
+          <h2 class="text-base font-extrabold text-white">Setup Awal Pemilik Toko</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">Belum ada PIN admin yang diatur. Buat PIN rahasia sekarang untuk mengunci dashboard pesanan agar hanya kamu yang bisa membukanya.</p>
+        </div>
+        <form onsubmit="handleAdminSetup(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Nama Toko</label>
+            <input id="setup-shop-name" type="text" value="DigitalFlow" required class="w-full min-h-[42px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Buat PIN / Password Admin (min. 6 karakter) *</label>
+            <input id="setup-pin-1" type="password" minlength="6" required placeholder="Contoh: 849201" class="w-full min-h-[42px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm font-bold text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Ulangi PIN / Password *</label>
+            <input id="setup-pin-2" type="password" minlength="6" required placeholder="Ulangi PIN yang sama" class="w-full min-h-[42px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm font-bold text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <p id="setup-err" class="hidden text-[11px] text-rose-400 font-semibold"></p>
+          <button type="submit" class="w-full min-h-[46px] rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Klaim &amp; Aktifkan Dashboard</button>
+          <button type="button" onclick="exitAdminMode()" class="w-full min-h-[38px] rounded-xl text-xs font-semibold text-slate-400 hover:text-white">← Kembali ke Halaman Pesan</button>
+        </form>
+      </div>
+
+      <!-- STATE B: LOGIN PIN ADMIN -->
+      <div id="admin-login-card" class="hidden card p-5 max-w-sm mx-auto space-y-4">
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/30 mx-auto flex items-center justify-center text-2xl">🛡️</div>
+          <h2 class="text-base font-extrabold text-white">Area Khusus Pemilik</h2>
+          <p class="text-xs text-slate-400">Masukkan PIN admin untuk mengakses daftar pesanan &amp; pengaturan toko.</p>
+        </div>
+        <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+          <input id="login-pin" type="password" required placeholder="Masukkan PIN Admin..." class="w-full min-h-[44px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-sm font-bold text-center tracking-widest text-white focus:border-emerald-500 focus:outline-none" />
+          <p id="login-err" class="hidden text-[11px] text-rose-400 font-semibold text-center"></p>
+          <button type="submit" class="w-full min-h-[44px] rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Buka Dashboard</button>
+          <button type="button" onclick="exitAdminMode()" class="w-full min-h-[38px] rounded-xl text-xs font-semibold text-slate-400 hover:text-white">← Kembali ke Halaman Pesan</button>
+        </form>
+      </div>
+
+      <!-- STATE C: DASHBOARD TERBUKA -->
+      <div id="admin-dashboard" class="hidden space-y-4">
+        <!-- Top Bar Admin -->
+        <div class="card p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">Dashboard Antrian Order</h2>
+            <p class="text-[11px] text-slate-400">Semua orderan masuk real-time • Klik order untuk proses 1 per 1</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="openNextPendingOrder()" class="min-h-[38px] px-3 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">▶ Proses Antrian</button>
+            <button type="button" onclick="exportOrdersCSV()" class="min-h-[38px] px-3 rounded-xl text-xs font-semibold bg-[#0b1120] border border-[#1f2d4a] text-slate-200 hover:bg-[#1f2d4a]/50">⬇ CSV</button>
+            <button type="button" onclick="lockAdmin()" class="min-h-[38px] px-3 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25">Kunci</button>
+          </div>
+        </div>
+
+        <!-- Sub-tab Admin: Antrian vs Pengaturan -->
+        <div class="flex gap-2">
+          <button type="button" id="atab-queue" onclick="switchAdminSubTab('queue')" class="min-h-[40px] px-4 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">Daftar Order</button>
+          <button type="button" id="atab-settings" onclick="switchAdminSubTab('settings')" class="min-h-[40px] px-4 rounded-xl text-xs font-semibold bg-[#121b30] border border-[#1f2d4a] text-slate-400 hover:text-white">⚙️ Toko &amp; Harga</button>
+        </div>
+
+        <!-- SUB-TAB 1: ANTRIAN ORDER -->
+        <div id="admin-sub-queue" class="space-y-4">
+          <!-- KPI Ringkasan -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 tabular-nums">
+            <div class="p-3 rounded-xl bg-[#121b30] border border-amber-500/30">
+              <p class="text-[10px] text-amber-300 font-semibold uppercase">Baru / Cek</p>
+              <p id="kpi-baru" class="text-xl font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#121b30] border border-blue-500/30">
+              <p class="text-[10px] text-blue-300 font-semibold uppercase">Diproses</p>
+              <p id="kpi-proses" class="text-xl font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#121b30] border border-rose-500/30">
+              <p class="text-[10px] text-rose-300 font-semibold uppercase">Garansi</p>
+              <p id="kpi-garansi" class="text-xl font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#121b30] border border-emerald-500/30">
+              <p class="text-[10px] text-emerald-300 font-semibold uppercase">Selesai</p>
+              <p id="kpi-selesai" class="text-xl font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="col-span-2 sm:col-span-1 p-3 rounded-xl bg-[#121b30] border border-[#1f2d4a]">
+              <p class="text-[10px] text-slate-400 font-semibold uppercase">Omzet Selesai</p>
+              <p id="kpi-omzet" class="text-base font-extrabold text-emerald-400 mt-1">Rp0</p>
+            </div>
+          </div>
+
+          <!-- Filter & Search -->
+          <div class="card p-3 space-y-2.5">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="adm-search" type="text" oninput="renderAdminOrders()" placeholder="Cari kode, @username, paket, metode bayar..." class="flex-1 min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-xs text-white focus:border-emerald-500 focus:outline-none" />
+              <select id="adm-sort" onchange="renderAdminOrders()" class="min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-xs font-semibold text-white">
+                <option value="fifo">Urut: Terlama Dulu (1-per-1)</option>
+                <option value="newest">Urut: Terbaru Dulu</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" data-f="all" onclick="setAdminFilter('all')" class="adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#1f2d4a] text-white">Semua</button>
+              <button type="button" data-f="baru" onclick="setAdminFilter('baru')" class="adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b1120] border border-[#1f2d4a] text-amber-300">Baru</button>
+              <button type="button" data-f="diproses" onclick="setAdminFilter('diproses')" class="adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b1120] border border-[#1f2d4a] text-blue-300">Diproses</button>
+              <button type="button" data-f="garansi" onclick="setAdminFilter('garansi')" class="adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b1120] border border-[#1f2d4a] text-rose-300">Klaim Garansi</button>
+              <button type="button" data-f="selesai" onclick="setAdminFilter('selesai')" class="adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b1120] border border-[#1f2d4a] text-emerald-300">Selesai</button>
+              <button type="button" data-f="batal" onclick="setAdminFilter('batal')" class="adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b1120] border border-[#1f2d4a] text-slate-400">Batal</button>
+            </div>
+          </div>
+
+          <!-- Daftar Order -->
+          <div id="admin-orders-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- SUB-TAB 2: PENGATURAN TOKO, PEMBAYARAN & HARGA -->
+        <div id="admin-sub-settings" class="hidden space-y-4">
+          <div class="card p-4 space-y-3.5 text-xs">
+            <h3 class="text-sm font-extrabold text-white">Pengaturan Toko &amp; Pembayaran</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Nama Toko</label>
+                <input id="set-shop-name" type="text" class="w-full min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Status Toko</label>
+                <select id="set-shop-open" class="w-full min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-white font-semibold">
+                  <option value="true">BUKA (Terima Order)</option>
+                  <option value="false">TUTUP SEMENTARA</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Masa Garansi (Hari)</label>
+                <input id="set-warranty-days" type="number" min="1" max="365" class="w-full min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-white tabular-nums" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Info QRIS</label>
+              <input id="set-pay-qris" type="text" placeholder="QRIS DIGITALFLOW, BNJRMSN • NMID: ID1026533887299" class="w-full min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-white" />
+            </div>
+
+            <!-- Pengaturan Foto QRIS & Merchant -->
+            <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-2.5">
+              <h4 class="text-xs font-extrabold text-white uppercase tracking-wider">Pengaturan Foto &amp; Data QRIS</h4>
+
+              <!-- Upload Langsung dari Galeri HP (dikompresi otomatis) -->
+              <div class="p-2.5 rounded-xl bg-[#121b30] border border-emerald-500/30 space-y-2">
+                <input id="set-qris-file" type="file" accept="image/*" class="hidden" onchange="handleQrisFileUpload(event)" />
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="document.getElementById('set-qris-file').click()" class="flex-1 min-h-[40px] px-3 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+                    📷 Upload Foto QRIS dari Galeri
+                  </button>
+                  <button type="button" onclick="clearAdminQrisImage()" class="min-h-[40px] px-3 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25">
+                    Hapus Foto
+                  </button>
+                </div>
+                <p id="set-qris-status" class="text-[10px] text-slate-300 leading-relaxed">Pilih foto QRIS langsung dari HP — otomatis dikompresi agar ringan &amp; langsung tampil di halaman Pesan setelah disimpan.</p>
+                <div id="set-qris-preview-wrap" class="hidden pt-1 flex justify-center bg-white rounded-xl p-2 border border-slate-200">
+                  <img id="set-qris-preview" src="" alt="Preview QRIS" class="w-40 max-h-52 h-auto object-contain rounded-lg" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Atau Link URL / Nama File Foto QRIS (Opsional)</label>
+                  <input id="set-qris-url" type="text" oninput="onAdminQrisUrlInput()" placeholder="Contoh: https://link-gambar-qris.jpg atau ./qris-digitalflow.jpg" class="w-full min-h-[40px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Nama Merchant QRIS</label>
+                  <input id="set-qris-merchant" type="text" class="w-full min-h-[40px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">NMID QRIS</label>
+                  <input id="set-qris-nmid" type="text" class="w-full min-h-[40px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-white tabular-nums" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Editor Skema Diskon & Pricelist Kelipatan 100 -->
+            <div class="pt-3 border-t border-[#1f2d4a] space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h4 class="text-xs font-extrabold text-white uppercase tracking-wider">Skema Diskon Kelipatan 100 &amp; Harga Layanan</h4>
+                <button type="button" onclick="resetDefaultPrices()" class="text-[11px] font-semibold text-slate-400 hover:text-amber-300">Reset Default</button>
+              </div>
+
+              <div class="p-3 rounded-xl bg-[#0b1120] border border-emerald-500/25 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div class="sm:col-span-3">
+                    <label for="set-discount-mode" class="block text-[11px] font-semibold text-slate-300 mb-1">Rumus Diskon Otomatis</label>
+                    <select id="set-discount-mode" onchange="onDiscountModeChange()" class="w-full min-h-[40px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-white font-semibold">
+                      <option value="target_1k">Target Harga 1.000 (Default • Contoh: 100=3k → 1.000=27k | -10%)</option>
+                      <option value="step_pct">Potongan % per +100 Unit (Contoh: 3,7% bertahap + batas maks.)</option>
+                    </select>
+                  </div>
+                  <div id="wrap-step-disc" class="hidden">
+                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Diskon per +100 (%)</label>
+                    <input id="set-step-disc" type="number" step="0.1" min="0" max="20" oninput="renderSettingsPricePreview()" class="w-full min-h-[40px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-emerald-400 font-bold tabular-nums" />
+                  </div>
+                  <div id="wrap-max-disc" class="hidden">
+                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Batas Maks. Diskon (%)</label>
+                    <input id="set-max-disc" type="number" step="1" min="0" max="80" oninput="renderSettingsPricePreview()" class="w-full min-h-[40px] px-3 rounded-xl bg-[#121b30] border border-[#1f2d4a] text-amber-300 font-bold tabular-nums" />
+                  </div>
+                </div>
+                <p id="discount-mode-note" class="text-[10px] text-slate-400 leading-relaxed"></p>
+              </div>
+
+              <div id="settings-prices-list" class="grid grid-cols-1 gap-2"></div>
+
+              <!-- Form Tambah Produk / Layanan Baru -->
+              <div class="p-3 rounded-xl bg-[#0b1120] border border-dashed border-emerald-500/40 space-y-2.5">
+                <p class="text-[11px] font-extrabold text-emerald-300 uppercase tracking-wider">+ Tambah Produk / Layanan Baru</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="new-svc-name" type="text" placeholder="Nama Layanan (mis. Views IG / Saves TikTok)" class="sm:col-span-2 min-h-[38px] px-3 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none" />
+                  <select id="new-svc-platform" class="min-h-[38px] px-3 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs text-white font-semibold">
+                    <option value="instagram">Instagram (IG)</option>
+                    <option value="tiktok">TikTok (TT)</option>
+                    <option value="whatsapp">WhatsApp (WA)</option>
+                    <option value="youtube">YouTube (YT)</option>
+                  </select>
+                  <select id="new-svc-category" class="min-h-[38px] px-3 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs text-white font-semibold">
+                    <option value="followers">Followers / Member / Subscriber</option>
+                    <option value="likes">Likes / Views (Target: Link)</option>
+                  </select>
+                  <input id="new-svc-base" type="number" min="50" step="50" placeholder="Harga per 100 (mis. 1500)" class="min-h-[38px] px-3 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs font-bold text-emerald-400 tabular-nums placeholder:text-slate-500 placeholder:font-normal" />
+                  <input id="new-svc-1k" type="number" min="100" step="100" placeholder="Harga per 1.000 (mis. 12000)" class="min-h-[38px] px-3 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs font-bold text-cyan-300 tabular-nums placeholder:text-slate-500 placeholder:font-normal" />
+                </div>
+                <button type="button" onclick="addNewService()" class="w-full min-h-[40px] rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 transition">
+                  + Tambah ke Daftar Produk
+                </button>
+              </div>
+
+              <!-- Preview Simulasi Harga -->
+              <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Preview Harga Otomatis (100 / 200 / 500 / 1.000 / 2.000)</p>
+                <div id="settings-price-preview" class="space-y-1.5 text-[11px] tabular-nums"></div>
+              </div>
+            </div>
+
+            <button type="button" onclick="saveStoreSettings()" class="w-full sm:w-auto min-h-[44px] px-6 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Simpan Pengaturan Toko</button>
+          </div>
+
+          <!-- Ganti PIN Admin -->
+          <div class="card p-4 space-y-3 text-xs">
+            <h3 class="text-sm font-extrabold text-white">Ganti PIN Admin</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="chg-pin-old" type="password" placeholder="PIN Lama" class="min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-white" />
+              <input id="chg-pin-new" type="password" placeholder="PIN Baru (min. 6 kar.)" class="min-h-[40px] px-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] text-white" />
+              <button type="button" onclick="changeAdminPin()" class="min-h-[40px] px-4 rounded-xl font-bold bg-blue-500/20 border border-blue-500/40 text-blue-300 hover:bg-blue-500/30">Perbarui PIN</button>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">
+              Tips keamanan: gunakan PIN unik yang tidak dipakai di akun sosmed/e-wallet lain, dan selalu tekan <b>Kunci</b> setelah selesai memproses pesanan.
+            </p>
+          </div>
+
+          <!-- Info Link Buyer vs Akses Admin -->
+          <div class="card p-4 space-y-2.5 text-xs">
+            <h3 class="text-sm font-extrabold text-white">Link Pembeli &amp; Akses Rahasia Admin</h3>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              Secara default, pembeli hanya melihat tab <b>Pesan</b> &amp; <b>Cek Order</b>. Untuk membuka dashboard admin nanti, gunakan link khusus berakhiran <code>#admin</code> (atau <code>?admin=1</code>), atau <b>ketuk logo DigitalFlow 5× cepat</b> lalu masukkan PIN.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="copyBuyerLink()" class="min-h-[38px] px-3.5 rounded-xl font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30">Salin Link Buyer</button>
+              <button type="button" onclick="copyAdminLink()" class="min-h-[38px] px-3.5 rounded-xl font-bold bg-blue-500/20 border border-blue-500/40 text-blue-300 hover:bg-blue-500/30">Salin Link Admin (#admin)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[#1f2d4a] bg-[#0e1628] mt-auto">
+    <div class="max-w-5xl mx-auto px-4 py-3 text-center text-[10px] sm:text-[11px] text-slate-400">
+      <b id="ftr-shop-name" class="text-slate-200">DigitalFlow</b> • Layanan tanpa password &amp; garansi drop 30%+ (selama akun publik dan tidak ganti username).
+    </div>
+  </footer>
+
+  <!-- ================================================================== -->
+  <!-- KONFIGURASI FIREBASE DIGITALFLOW (OTOMATIS AKTIF SAAT DI-HOSTING)  -->
+  <!-- ================================================================== -->
+  <script>
+    if (typeof window.__app_id === 'undefined') {
+      window.__app_id = 'digitalflow-prod';
+    }
+    if (typeof window.__firebase_config === 'undefined') {
+      window.__firebase_config = JSON.stringify({
+        apiKey: "AIzaSyBZXIj-ikNZAxIMirkq9L46v68JUmVoivY",
+        authDomain: "digitalflow-202e9.firebaseapp.com",
+        projectId: "digitalflow-202e9",
+        storageBucket: "digitalflow-202e9.firebasestorage.app",
+        messagingSenderId: "706912088557",
+        appId: "1:706912088557:web:b8ff46fbc69cab8bb6f7e4",
+        measurementId: "G-PD27SR2LRK"
+      });
+    }
+  </script>
+
+  <!-- ================================================================== -->
+  <!-- LOGIKA APLIKASI + INTEGRASI CLOUD (FIRESTORE)                      -->
+  <!-- ================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, collection, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ---------- KONFIGURASI DEFAULT PRICELIST (KELIPATAN 100) ----------
+    const DEFAULT_SERVICES = [
+      { id: 'ig_foll', platform: 'instagram', category: 'followers', name: 'Followers IG',       base100: 3000,  price1k: 27000,  active: true },
+      { id: 'ig_like', platform: 'instagram', category: 'likes',     name: 'Like IG',            base100: 500,   price1k: 1200,   active: true },
+      { id: 'tt_foll', platform: 'tiktok',    category: 'followers', name: 'Followers TikTok',   base100: 5000,  price1k: 45000,  active: true },
+      { id: 'tt_like', platform: 'tiktok',    category: 'likes',     name: 'Like TikTok',        base100: 2000,  price1k: 18000,  active: true },
+      { id: 'wa_mem',  platform: 'whatsapp',  category: 'followers', name: 'Member Saluran WA',  base100: 5000,  price1k: 45000,  active: true },
+      { id: 'yt_sub',  platform: 'youtube',   category: 'followers', name: 'Subscriber YouTube', base100: 15000, price1k: 135000, active: true },
+      { id: 'yt_like', platform: 'youtube',   category: 'likes',     name: 'Like YouTube',       base100: 3000,  price1k: 27000,  active: true }
+    ];
+
+    const DEFAULT_STORE_CONFIG = {
+      shopName: 'DigitalFlow',
+      isOpen: true,
+      warrantyDays: 30,
+      qrisImageUrl: './qris-digitalflow.jpg',
+      qrisMerchant: 'DIGITALFLOW, BNJRMSN',
+      qrisNmid: 'ID1026533887299',
+      qrisTerminal: 'A01',
+      qrisIssuer: '93600914',
+      discountMode: 'target_1k', // 'target_1k' | 'step_pct'
+      stepDiscountPct: 3.7,
+      maxDiscountPct: 35,
+      payInfo: {
+        'QRIS': 'QRIS DIGITALFLOW, BNJRMSN • NMID: ID1026533887299 (Terminal A01)'
+      },
+      services: DEFAULT_SERVICES.map(s => ({ ...s }))
+    };
+
+    // ---------- STATE APLIKASI ----------
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudReady = false;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+    let storeConfig = JSON.parse(JSON.stringify(DEFAULT_STORE_CONFIG));
+    let adminConfig = null; // { pinHash, salt, ownerUid, createdAt }
+    let allOrders = [];     // Semua dokumen order (di-filter di memori JS, tanpa query kompleks)
+
+    let selectedPkgId = 'ig_foll';
+    let currentPlatformFilter = 'all';
+    let selectedQty = 100;
+    let isAdminUnlocked = false;
+    let isAdminTabVisible = false;
+    let currentViewName = 'order';
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+    let adminFilter = 'all';
+    let activeOrderId = null;
+    let activeWarrantyOrderId = null;
+    let lastCreatedCode = '';
+    let pendingConfirmAction = null;
+    let uploadedQrisDataUrl = '';
+    let uploadedProofDataUrl = '';
+    let uploadedProofName = '';
+    let uploadedProofKb = 0;
+
+    // ---------- UTILITAS ----------
+    const $ = (id) => document.getElementById(id);
+
+    function rp(num) {
+      return 'Rp' + Math.round(Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function generateOrderCode() {
+      const d = new Date();
+      const yy = String(d.getFullYear()).slice(-2);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let rand = '';
+      for (let i = 0; i < 4; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+      return `ORD-${yy}${mm}${dd}-${rand}`;
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '-';
+      try {
+        return new Date(iso).toLocaleString('id-ID', {
+          day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+      } catch {
+        return String(iso);
+      }
+    }
+
+    function showToast(msg, type = 'ok') {
+      const c = $('toast-container');
+      const div = document.createElement('div');
+      const palette = type === 'error'
+        ? 'bg-rose-500/20 border-rose-500/40 text-rose-200'
+        : type === 'warning'
+        ? 'bg-amber-500/20 border-amber-500/40 text-amber-200'
+        : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200';
+      div.className = `px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md ${palette}`;
+      div.textContent = msg;
+      c.appendChild(div);
+      setTimeout(() => div.remove(), 2800);
+    }
+
+    function copyText(text, successMsg = 'Disalin ke clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = String(text ?? '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch {
+        showToast('Gagal menyalin otomatis, blok manual ya.', 'warning');
+      } finally {
+        ta.remove();
+      }
+    }
+
+    function openConfirmModal(title, msg, okLabel, onOk) {
+      $('confirm-title').textContent = title;
+      $('confirm-msg').textContent = msg;
+      $('confirm-ok-btn').textContent = okLabel || 'Ya, Lanjutkan';
+      pendingConfirmAction = onOk;
+      $('confirm-ok-btn').onclick = () => {
+        const fn = pendingConfirmAction;
+        closeConfirmModal();
+        if (fn) fn();
+      };
+      const m = $('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const m = $('confirm-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      pendingConfirmAction = null;
+    }
+
+    // Hash PIN dengan SHA-256 + salt acak (tidak pernah simpan PIN plaintext)
+    function randomSalt() {
+      const arr = new Uint8Array(12);
+      crypto.getRandomValues(arr);
+      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function hashPin(pin, salt) {
+      const raw = `${salt}::${String(pin).trim()}`;
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function setSyncState(state, label) {
+      const dot = $('sync-dot');
+      const txt = $('sync-label');
+      txt.textContent = label;
+      if (state === 'online') dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      else if (state === 'demo') dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      else dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+    }
+
+    // ---------- INISIALISASI FIREBASE (WAJIB AUTH DULU SEBELUM QUERY) ----------
+    async function initCloud() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          throw new Error('NO_CONFIG');
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Sign in dengan custom token terlebih dahulu, fallback anonymous
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) throw new Error('AUTH_FAILED');
+
+        isCloudReady = true;
+        setSyncState('online', 'Online');
+        subscribeRealtime();
+      } catch (err) {
+        console.warn('Cloud init fallback:', err?.code || err?.message);
+        // Fallback aman: mode simulasi in-memory (tanpa crash & tanpa localStorage)
+        isCloudReady = false;
+        setSyncState('demo', 'Simulasi');
+        const bannerTxt = $('demo-banner-text');
+        if (bannerTxt && err?.code === 'auth/admin-restricted-operation') {
+          bannerTxt.innerHTML = '⚠️ <b>Anonymous Login Belum Aktif:</b> Buka Firebase Console → <b>Authentication → Sign-in method → Anonymous → Enable → Save</b>, lalu refresh halaman ini.';
+        } else if (bannerTxt && err?.code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
+          bannerTxt.innerHTML = '⚠️ <b>API Key Firebase Tidak Valid:</b> Ada karakter yang perlu dicek ulang di <code>firebaseConfig</code>. Salin-tempel teks konfigurasinya untuk diperbaiki.';
+        }
+        $('demo-banner').classList.remove('hidden');
+        renderAll();
+      }
+    }
+
+    // RULE 1 & RULE 2: Hanya strict path /artifacts/{appId}/public/data/... tanpa query kompleks
+    function subscribeRealtime() {
+      if (!currentUser || !db) return;
+
+      const storeRef = doc(db, 'artifacts', appId, 'public', 'data', 'smm_config', 'store');
+      onSnapshot(
+        storeRef,
+        (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            // Migrasi halus jika dokumen lama masih memakai format packages[]
+            const services = Array.isArray(d.services) && d.services.length
+              ? d.services
+              : DEFAULT_SERVICES.map(s => ({ ...s }));
+            storeConfig = {
+              shopName: d.shopName && d.shopName !== 'BoostKu Store' ? d.shopName : DEFAULT_STORE_CONFIG.shopName,
+              isOpen: d.isOpen !== false,
+              warrantyDays: Number(d.warrantyDays) || 30,
+              qrisImageUrl: d.qrisImageUrl ?? DEFAULT_STORE_CONFIG.qrisImageUrl,
+              qrisMerchant: d.qrisMerchant || DEFAULT_STORE_CONFIG.qrisMerchant,
+              qrisNmid: d.qrisNmid || DEFAULT_STORE_CONFIG.qrisNmid,
+              qrisTerminal: d.qrisTerminal || DEFAULT_STORE_CONFIG.qrisTerminal,
+              qrisIssuer: d.qrisIssuer || DEFAULT_STORE_CONFIG.qrisIssuer,
+              discountMode: d.discountMode === 'step_pct' ? 'step_pct' : 'target_1k',
+              stepDiscountPct: Number.isFinite(Number(d.stepDiscountPct)) ? Number(d.stepDiscountPct) : 3.7,
+              maxDiscountPct: Number.isFinite(Number(d.maxDiscountPct)) ? Number(d.maxDiscountPct) : 35,
+              payInfo: {
+                'QRIS': d.payInfo?.['QRIS'] || DEFAULT_STORE_CONFIG.payInfo['QRIS']
+              },
+              services
+            };
+          }
+          renderStoreHeader();
+          renderPackages();
+          renderPaymentHint();
+          setSyncState('online', 'Online');
+        },
+        (err) => {
+          console.error('Store snapshot error:', err);
+          setSyncState('error', 'Terputus');
+        }
+      );
+
+      // Listener konfigurasi PIN admin
+      const adminRef = doc(db, 'artifacts', appId, 'public', 'data', 'smm_config', 'admin');
+      onSnapshot(
+        adminRef,
+        (snap) => {
+          adminConfig = snap.exists() ? snap.data() : null;
+          if (currentViewName === 'admin' && !isAdminUnlocked) {
+            renderAdminAuthView();
+          }
+        },
+        (err) => {
+          console.error('Admin snapshot error:', err);
+        }
+      );
+
+      // Listener daftar orderan real-time
+      const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'smm_orders');
+      onSnapshot(
+        ordersCol,
+        (snap) => {
+          allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          updateAdminBadge();
+          if (isAdminUnlocked) {
+            renderAdminOrders();
+          }
+          // Sinkronkan otomatis bila pembeli sedang membuka hasil Cek Order
+          const trackCode = ($('track-code-inp')?.value || '').trim().toUpperCase();
+          if (trackCode && !$('track-result').classList.contains('hidden')) {
+            renderTrackResult(trackCode);
+          }
+        },
+        (err) => {
+          console.error('Orders snapshot error:', err);
+          setSyncState('error', 'Terputus');
+        }
+      );
+    }
+
+    // ---------- NAVIGASI UTAMA & AKSES RAHASIA ADMIN ----------
+    function updateNavButtonsUI(activeName) {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const isAdminBtn = b.dataset.view === 'admin';
+        const hideCls = isAdminBtn && !isAdminTabVisible ? ' hidden' : '';
+        if (b.dataset.view === activeName) {
+          b.className = `nav-btn relative min-h-[42px] px-2 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition${hideCls}`;
+        } else {
+          b.className = `nav-btn relative min-h-[42px] px-2 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium border border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#121b30] transition${hideCls}`;
+        }
+      });
+      const nav = $('main-nav');
+      if (nav) {
+        nav.classList.toggle('grid-cols-3', isAdminTabVisible);
+        nav.classList.toggle('grid-cols-2', !isAdminTabVisible);
+      }
+    }
+
+    function switchView(name) {
+      if (name === 'admin' && !isAdminTabVisible) return;
+      currentViewName = name;
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      $('view-' + name)?.classList.add('active');
+      updateNavButtonsUI(name);
+      if (name === 'admin') renderAdminAuthView();
+    }
+
+    function revealAdminTab(openView = true) {
+      isAdminTabVisible = true;
+      if (openView) {
+        switchView('admin');
+      } else {
+        updateNavButtonsUI(currentViewName);
+      }
+    }
+
+    function exitAdminMode() {
+      isAdminUnlocked = false;
+      isAdminTabVisible = false;
+      try {
+        if (window.location.hash === '#admin' || window.location.search.includes('admin=')) {
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState(null, '', cleanUrl);
+        }
+      } catch {
+        // Abaikan jika lingkungan preview membatasi history API
+      }
+      switchView('order');
+    }
+
+    function handleSecretAdminTap() {
+      secretTapCount += 1;
+      clearTimeout(secretTapTimer);
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2200);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        clearTimeout(secretTapTimer);
+        revealAdminTab(true);
+        showToast('Akses admin dibuka. Masukkan PIN.');
+      }
+    }
+
+    function checkAdminRoute() {
+      try {
+        const hash = String(window.location.hash || '').toLowerCase();
+        const params = new URLSearchParams(window.location.search || '');
+        if (hash === '#admin' || params.get('admin') === '1' || params.get('panel') === 'admin') {
+          revealAdminTab(true);
+        } else {
+          isAdminTabVisible = false;
+          updateNavButtonsUI(currentViewName);
+        }
+      } catch {
+        isAdminTabVisible = false;
+        updateNavButtonsUI(currentViewName);
+      }
+    }
+
+    function getBasePageUrl() {
+      return window.location.href.split('#')[0].split('?')[0];
+    }
+
+    function copyBuyerLink() {
+      copyText(getBasePageUrl(), 'Link buyer disalin!');
+    }
+
+    function copyAdminLink() {
+      copyText(`${getBasePageUrl()}#admin`, 'Link admin (#admin) disalin!');
+    }
+
+    // ---------- RENDER TOKO, KALKULATOR KELIPATAN 100 & FORM ORDER ----------
+    function renderStoreHeader() {
+      const name = storeConfig.shopName || 'DigitalFlow';
+      $('hdr-shop-name').textContent = name;
+      $('ftr-shop-name').textContent = name;
+      $('trust-warranty-days').textContent = `Masa ${storeConfig.warrantyDays || 30} hari`;
+
+      const st = $('hdr-store-status');
+      const closedBanner = $('store-closed-banner');
+      const submitBtn = $('btn-submit-order');
+      if (storeConfig.isOpen) {
+        st.textContent = 'OPEN';
+        st.className = 'px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
+        closedBanner.classList.add('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Order Sekarang';
+      } else {
+        st.textContent = 'TUTUP';
+        st.className = 'px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0';
+        closedBanner.classList.remove('hidden');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Toko Sedang Tutup Sementara';
+      }
+    }
+
+    function filterPlatform(plat) {
+      currentPlatformFilter = plat;
+      document.querySelectorAll('.plat-btn').forEach(b => {
+        b.className = b.dataset.plat === plat
+          ? 'plat-btn px-2.5 py-1 rounded-lg font-bold bg-[#1f2d4a] text-white'
+          : 'plat-btn px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-white';
+      });
+      renderPackages();
+    }
+
+    function normalizeQty(raw) {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 100) return 100;
+      return Math.min(50000, Math.max(100, Math.round(n / 100) * 100));
+    }
+
+    function roundMoney(val, base100) {
+      const step = base100 < 1000 ? 50 : 100;
+      return Math.max(step, Math.round(val / step) * step);
+    }
+
+    // Menghitung harga kelipatan 100 berdasarkan skema diskon aktif
+    function calcServicePrice(svc, qty, cfg = storeConfig) {
+      const q = normalizeQty(qty);
+      const steps = q / 100;
+      const base = Math.max(50, Number(svc.base100) || 1000);
+      const p1k = Math.max(base, Number(svc.price1k) || base * 9);
+      const normal = base * steps;
+      const mode = cfg.discountMode === 'step_pct' ? 'step_pct' : 'target_1k';
+
+      let total = normal;
+      if (mode === 'step_pct') {
+        const stepPct = Math.max(0, Math.min(20, Number(cfg.stepDiscountPct) || 0));
+        const maxPct = Math.max(0, Math.min(80, Number(cfg.maxDiscountPct) || 0));
+        // Diskon majemuk per +100 unit, dibatasi maksimal agar harga tidak turun/minus
+        const factor = steps === 1 ? 1 : Math.max(1 - maxPct / 100, Math.pow(1 - stepPct / 100, steps - 1));
+        total = steps === 1 ? base : roundMoney(normal * factor, base);
+      } else {
+        // Interpolasi linear dari (100 -> base100) ke (1.000 -> price1k) agar selalu naik rapi & persis contoh
+        if (q === 100) total = base;
+        else if (q < 1000) total = roundMoney(base + ((q - 100) / 900) * (p1k - base), base);
+        else if (q === 1000) total = p1k;
+        else total = roundMoney((q / 1000) * p1k, base);
+      }
+
+      const discAmt = Math.max(0, normal - total);
+      const discPct = normal > 0 ? (discAmt / normal) * 100 : 0;
+      return { qty: q, normal, total, discAmt, discPct, mode };
+    }
+
+    function getSelectedService() {
+      const list = storeConfig.services || DEFAULT_SERVICES;
+      return list.find(s => s.id === selectedPkgId) || list[0] || DEFAULT_SERVICES[0];
+    }
+
+    function getPlatformMeta(plat) {
+      if (plat === 'instagram') return { label: 'Instagram', short: 'IG', badgeCls: 'ig-grad text-white' };
+      if (plat === 'tiktok') return { label: 'TikTok', short: 'TT', badgeCls: 'tt-grad text-white' };
+      if (plat === 'whatsapp') return { label: 'WhatsApp', short: 'WA', badgeCls: 'wa-grad text-white' };
+      if (plat === 'youtube') return { label: 'YouTube', short: 'YT', badgeCls: 'yt-grad text-white' };
+      return { label: 'Lainnya', short: 'SM', badgeCls: 'bg-slate-600 text-white' };
+    }
+
+    function getUnitLabel(svc) {
+      if (svc.platform === 'whatsapp') return 'Member';
+      if (svc.platform === 'youtube' && svc.category === 'followers') return 'Subscriber';
+      return svc.category === 'followers' ? 'Followers' : 'Likes';
+    }
+
+    function renderPackages() {
+      const grid = $('packages-grid');
+      const list = (storeConfig.services || DEFAULT_SERVICES).filter(p => {
+        if (p.active === false) return false;
+        if (currentPlatformFilter !== 'all' && p.platform !== currentPlatformFilter) return false;
+        return true;
+      });
+      if (!list.length) {
+        grid.innerHTML = `<p class="col-span-2 text-xs text-slate-400 text-center py-4">Tidak ada layanan tersedia di kategori ini.</p>`;
+        return;
+      }
+      if (!list.some(p => p.id === selectedPkgId)) selectedPkgId = list[0].id;
+
+      grid.innerHTML = list.map(p => {
+        const isSel = p.id === selectedPkgId;
+        const pm = getPlatformMeta(p.platform);
+        const unitLbl = getUnitLabel(p);
+        const sample1k = calcServicePrice(p, 1000);
+        return `<button type="button" onclick="selectPackage('${p.id}')"
+          class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] hover:border-emerald-500/40 text-left space-y-2 transition min-h-[96px] flex flex-col justify-between ${isSel ? 'pkg-selected' : ''}">
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-wider ${pm.badgeCls}">${pm.short}</span>
+            <span class="text-[10px] font-semibold uppercase text-slate-400">${unitLbl}</span>
+          </div>
+          <div>
+            <p class="text-xs font-extrabold text-white leading-tight">${escapeHtml(p.name)}</p>
+            <p class="text-sm font-extrabold text-emerald-400 mt-0.5 tabular-nums">${rp(p.base100)}<span class="text-[10px] font-medium text-slate-400"> /100</span></p>
+            <p class="text-[10px] text-slate-400 tabular-nums mt-0.5">1.000 = <b class="text-emerald-300">${rp(sample1k.total)}</b></p>
+          </div>
+        </button>`;
+      }).join('');
+
+      updateQtyPresetStyles();
+      updateOrderSummary();
+      renderTierTable();
+    }
+
+    function selectPackage(id) {
+      selectedPkgId = id;
+      renderPackages();
+    }
+
+    function setOrderQty(q) {
+      selectedQty = normalizeQty(q);
+      $('ord-qty-input').value = selectedQty;
+      updateQtyPresetStyles();
+      updateOrderSummary();
+    }
+
+    function changeQty(delta) {
+      setOrderQty(selectedQty + delta);
+    }
+
+    function onCustomQtyInput(commit) {
+      const val = Number($('ord-qty-input').value);
+      if (!commit) {
+        if (Number.isFinite(val) && val >= 100 && val % 100 === 0) {
+          selectedQty = Math.min(50000, val);
+          updateQtyPresetStyles();
+          updateOrderSummary();
+        }
+        return;
+      }
+      setOrderQty(val);
+    }
+
+    function updateQtyPresetStyles() {
+      document.querySelectorAll('.qty-preset').forEach(btn => {
+        const q = Number(btn.dataset.qty);
+        btn.className = q === selectedQty
+          ? 'qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-extrabold border border-emerald-500/50 bg-emerald-500/20 text-emerald-300 transition tabular-nums'
+          : 'qty-preset shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-[#1f2d4a] bg-[#121b30] text-slate-300 hover:text-white transition tabular-nums';
+      });
+    }
+
+    function toggleTierTable() {
+      $('tier-table-wrap').classList.toggle('hidden');
+      $('tier-toggle-icon').classList.toggle('rotate-180');
+    }
+
+    function renderTierTable() {
+      const svc = getSelectedService();
+      const grid = $('tier-table-grid');
+      if (!svc || !grid) return;
+      $('tier-toggle-label').textContent = `Lihat Tabel Harga ${svc.name} (100–2.000)`;
+      const tiers = [100, 200, 300, 400, 500, 700, 1000, 2000];
+      grid.innerHTML = tiers.map(q => {
+        const pr = calcServicePrice(svc, q);
+        const isCur = q === selectedQty;
+        return `<button type="button" onclick="setOrderQty(${q})" class="p-2 rounded-lg border text-left transition ${isCur ? 'border-emerald-500/50 bg-emerald-500/15' : 'border-[#1f2d4a] bg-[#121b30] hover:border-emerald-500/30'}">
+          <p class="font-bold text-slate-200">${q.toLocaleString('id-ID')}</p>
+          <p class="font-extrabold text-emerald-400">${rp(pr.total)}</p>
+          ${pr.discAmt > 0 ? `<p class="text-[9px] text-amber-300">Hemat ${pr.discPct.toFixed(1)}%</p>` : `<p class="text-[9px] text-slate-500">Harga dasar</p>`}
+        </button>`;
+      }).join('');
+    }
+
+    function updateOrderSummary() {
+      const svc = getSelectedService();
+      if (!svc) return;
+      const pr = calcServicePrice(svc, selectedQty);
+
+      $('sum-pkg').textContent = svc.name;
+      $('sum-qty').textContent = `${pr.qty.toLocaleString('id-ID')} ${getUnitLabel(svc)}`;
+      $('sum-total').textContent = rp(pr.total);
+
+      const dRow = $('sum-discount-row');
+      const dBadge = $('qty-discount-badge');
+      const dHint = $('qty-discount-hint');
+      if (pr.discAmt > 0) {
+        dRow.classList.remove('hidden');
+        $('sum-normal').textContent = rp(pr.normal);
+        $('sum-disc-pill').textContent = `-${pr.discPct.toFixed(1)}% (Hemat ${rp(pr.discAmt)})`;
+        dBadge.classList.remove('hidden');
+        dBadge.textContent = `Hemat ${pr.discPct.toFixed(1)}%`;
+        dHint.textContent = pr.mode === 'step_pct'
+          ? `Skema potongan ${Number(storeConfig.stepDiscountPct).toString().replace('.', ',')}% tiap +100 unit (maks. ${storeConfig.maxDiscountPct}%)`
+          : `Diskon kelipatan otomatis aktif (1.000 = ${rp(svc.price1k)})`;
+      } else {
+        dRow.classList.add('hidden');
+        dBadge.classList.add('hidden');
+        dHint.textContent = pr.mode === 'step_pct'
+          ? `Tambah +100 untuk potongan ${Number(storeConfig.stepDiscountPct).toString().replace('.', ',')}% otomatis`
+          : `Pesan lebih banyak (kelipatan 100) untuk harga lebih hemat`;
+      }
+
+      renderTierTable();
+
+      // Update label & placeholder target secara dinamis
+      const pm = getPlatformMeta(svc.platform);
+      if (svc.platform === 'whatsapp') {
+        $('lbl-ord-target').textContent = 'Link Saluran WhatsApp *';
+        $('ord-target').placeholder = 'https://whatsapp.com/channel/...';
+        $('hint-ord-target').textContent = '⚠️ Pastikan link saluran WA valid & bisa dibuka umum selama proses.';
+      } else if (svc.platform === 'youtube' && svc.category === 'followers') {
+        $('lbl-ord-target').textContent = 'Link Channel YouTube *';
+        $('ord-target').placeholder = 'https://www.youtube.com/@namachannel';
+        $('hint-ord-target').textContent = '⚠️ Pastikan jumlah subscriber ditampilkan (tidak disembunyikan) selama proses.';
+      } else if (svc.platform === 'youtube') {
+        $('lbl-ord-target').textContent = 'Link Video / Shorts YouTube *';
+        $('ord-target').placeholder = 'https://youtu.be/... atau https://youtube.com/watch?v=...';
+        $('hint-ord-target').textContent = '⚠️ Pastikan video YouTube berstatus publik (bukan pribadi/draft).';
+      } else if (svc.category === 'followers') {
+        $('lbl-ord-target').textContent = `Username ${pm.label} / Link Profil *`;
+        $('ord-target').placeholder = svc.platform === 'instagram' ? 'Contoh: @namatoko_kamu' : 'Contoh: @akun_tiktok_kamu';
+        $('hint-ord-target').textContent = '⚠️ Akun WAJIB publik (tidak di-private) dan jangan ganti username selama proses.';
+      } else {
+        $('lbl-ord-target').textContent = `Link Postingan / Video ${pm.label} *`;
+        $('ord-target').placeholder = svc.platform === 'instagram' ? 'https://www.instagram.com/p/...' : 'https://www.tiktok.com/@user/video/...';
+        $('hint-ord-target').textContent = '⚠️ Pastikan link postingan bisa dibuka umum (tidak di-private / dihapus).';
+      }
+    }
+
+    // ---------- QRIS CARD & LIGHTBOX ----------
+    function renderPaymentHint() {
+      const txt = storeConfig.payInfo?.['QRIS'] || 'QRIS DIGITALFLOW, BNJRMSN • NMID: ID1026533887299 (Terminal A01)';
+      $('pay-dest-text').textContent = txt;
+
+      const card = $('qris-card');
+      card.classList.remove('hidden');
+      const merchant = storeConfig.qrisMerchant || 'DIGITALFLOW, BNJRMSN';
+      const nmid = storeConfig.qrisNmid || 'ID1026533887299';
+      const url = (storeConfig.qrisImageUrl || '').trim();
+      $('qris-merchant-lbl').textContent = merchant;
+      $('qris-nmid-val').textContent = nmid;
+      $('qris-meta-val').textContent = `Terminal ${storeConfig.qrisTerminal || 'A01'} • Dicetak oleh ${storeConfig.qrisIssuer || '93600914'}`;
+      $('qris-zoom-merchant').textContent = merchant;
+      $('qris-zoom-nmid').textContent = `NMID: ${nmid}`;
+
+      if (url) {
+        const img = $('qris-img');
+        img.onload = onQrisImgLoad;
+        img.onerror = onQrisImgError;
+        // Gunakan dataset agar base64 panjang tidak dibandingkan ulang lewat getAttribute
+        if (img.dataset.currentUrl !== url) {
+          img.dataset.currentUrl = url;
+          img.src = url;
+        } else if (img.complete) {
+          if (img.naturalWidth > 0) onQrisImgLoad();
+          else onQrisImgError();
+        }
+        $('qris-zoom-img').src = url;
+      } else {
+        $('qris-img').dataset.currentUrl = '';
+        onQrisImgError();
+      }
+    }
+
+    function onQrisImgLoad() {
+      $('qris-img-wrap').classList.remove('hidden');
+      $('qris-img-wrap').classList.add('flex');
+      $('qris-fallback').classList.add('hidden');
+    }
+
+    function onQrisImgError() {
+      $('qris-img-wrap').classList.add('hidden');
+      $('qris-img-wrap').classList.remove('flex');
+      $('qris-fallback').classList.remove('hidden');
+    }
+
+    function openQrisZoom() {
+      if ($('qris-img-wrap').classList.contains('hidden')) return;
+      const m = $('qris-zoom-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeQrisZoom() {
+      const m = $('qris-zoom-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function copyQrisNmid() {
+      copyText(storeConfig.qrisNmid || 'ID1026533887299', 'NMID QRIS disalin!');
+    }
+
+    function copyCurrentPaymentDest() {
+      copyText($('pay-dest-text').textContent, 'Info pembayaran disalin!');
+    }
+
+    // ---------- UPLOAD & PREVIEW BUKTI TRANSFER (PEMBELI) ----------
+    function isSafeImageSrc(url) {
+      const s = String(url || '').trim();
+      return s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('http://') || s.startsWith('./');
+    }
+
+    function readAndCompressProof(file, onDone) {
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Pilih file foto/screenshot (JPG, PNG, atau WebP).', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            // Kompresi bertahap supaya ukuran dokumen tetap ringan & jauh di bawah batas penyimpanan
+            let dataUrl = compressImageToDataUrl(img, 720, 0.72);
+            if (dataUrl.length > 260000) dataUrl = compressImageToDataUrl(img, 560, 0.62);
+            if (dataUrl.length > 360000) dataUrl = compressImageToDataUrl(img, 440, 0.52);
+            if (dataUrl.length > 480000) {
+              showToast('Ukuran foto masih terlalu besar. Coba crop screenshot-nya dulu.', 'error');
+              return;
+            }
+            const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+            onDone(dataUrl, file.name || 'bukti-transfer.jpg', kb);
+          } catch (err) {
+            console.error(err);
+            showToast('Gagal mengompresi foto bukti transfer.', 'error');
+          }
+        };
+        img.onerror = () => showToast('File gambar tidak dapat dibaca.', 'error');
+        img.src = reader.result;
+      };
+      reader.onerror = () => showToast('Gagal membaca file dari perangkat.', 'error');
+      reader.readAsDataURL(file);
+    }
+
+    function handleProofFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readAndCompressProof(file, (dataUrl, name, kb) => {
+        uploadedProofDataUrl = dataUrl;
+        uploadedProofName = name;
+        uploadedProofKb = kb;
+        renderProofUploader();
+        showToast(`Bukti transfer siap dikirim (~${kb} KB)!`);
+      });
+    }
+
+    function clearProofUpload() {
+      uploadedProofDataUrl = '';
+      uploadedProofName = '';
+      uploadedProofKb = 0;
+      const inp = $('ord-proof-file');
+      if (inp) inp.value = '';
+      renderProofUploader();
+    }
+
+    function renderProofUploader() {
+      const drop = $('ord-proof-drop');
+      const wrap = $('ord-proof-preview-wrap');
+      const errEl = $('ord-proof-err');
+      if (!drop || !wrap) return;
+      if (uploadedProofDataUrl) {
+        drop.classList.add('hidden');
+        drop.classList.remove('border-rose-500', 'bg-rose-500/5');
+        drop.classList.add('border-[#2b3d63]');
+        if (errEl) errEl.classList.add('hidden');
+        wrap.classList.remove('hidden');
+        $('ord-proof-preview-img').src = uploadedProofDataUrl;
+        $('ord-proof-name').textContent = uploadedProofName || 'bukti-transfer.jpg';
+        $('ord-proof-meta').textContent = `~${uploadedProofKb} KB • Siap dikirim bersama order`;
+      } else {
+        drop.classList.remove('hidden', 'border-rose-500', 'bg-rose-500/5');
+        drop.classList.add('border-[#2b3d63]');
+        if (errEl) errEl.classList.add('hidden');
+        wrap.classList.add('hidden');
+        $('ord-proof-preview-img').src = '';
+      }
+    }
+
+    function openProofZoom(src, title = 'Bukti Transfer', sub = '') {
+      if (!isSafeImageSrc(src)) return;
+      $('proof-zoom-title').textContent = title;
+      $('proof-zoom-sub').textContent = sub || '-';
+      $('proof-zoom-img').src = src;
+      const m = $('proof-zoom-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openOrderProofZoom() {
+      if (!uploadedProofDataUrl) return;
+      openProofZoom(uploadedProofDataUrl, uploadedProofName || 'Bukti Transfer', `~${uploadedProofKb} KB`);
+    }
+
+    function openProofZoomById(orderId) {
+      const o = allOrders.find(x => x.id === orderId);
+      if (!o || !isSafeImageSrc(o.paymentProofUrl)) return;
+      const hasRef = o.payerRef && o.payerRef !== '-';
+      openProofZoom(o.paymentProofUrl, `Bukti Transfer • ${o.code}`, `${o.payMethod}${hasRef ? ` • ${o.payerRef}` : ''} • ${rp(o.totalPrice)}`);
+    }
+
+    function closeProofZoom() {
+      const m = $('proof-zoom-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // Fitur susulan upload bukti transfer dari tab Cek Order
+    function handleLateProofUpload(e, orderId) {
+      const file = e.target.files?.[0];
+      const ord = allOrders.find(x => x.id === orderId);
+      if (!file || !ord) return;
+      readAndCompressProof(file, async (dataUrl, name, kb) => {
+        const patch = {
+          paymentProofUrl: dataUrl,
+          paymentProofName: name,
+          updatedAt: new Date().toISOString()
+        };
+        try {
+          if (isCloudReady && currentUser && db) {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_orders', ord.id), patch);
+          } else {
+            Object.assign(ord, patch);
+          }
+          renderTrackResult(ord.code);
+          if (isAdminUnlocked) renderAdminOrders();
+          showToast(`Bukti transfer disusulkan (~${kb} KB)!`);
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal menyimpan bukti transfer.', 'error');
+        }
+      });
+    }
+
+    // ---------- SUBMIT ORDER KE CLOUD ----------
+    async function handleOrderSubmit(e) {
+      e.preventDefault();
+      if (!storeConfig.isOpen) {
+        showToast('Toko sedang tutup sementara.', 'warning');
+        return;
+      }
+      const svc = getSelectedService();
+      if (!svc) { showToast('Pilih layanan terlebih dahulu.', 'warning'); return; }
+
+      const qty = normalizeQty($('ord-qty-input').value);
+      selectedQty = qty;
+      const pr = calcServicePrice(svc, qty);
+
+      const target = $('ord-target').value.trim();
+      const startCountRaw = $('ord-start-count').value.trim();
+      const payMethod = 'QRIS';
+
+      if (!target) {
+        showToast('Lengkapi data target terlebih dahulu.', 'warning');
+        return;
+      }
+      if (target.toLowerCase().includes('password') || target.toLowerCase().includes('pass:')) {
+        showToast('Jangan pernah menulis password! Cukup username/link.', 'error');
+        return;
+      }
+      if (!uploadedProofDataUrl) {
+        const errEl = $('ord-proof-err');
+        const dropEl = $('ord-proof-drop');
+        if (errEl) errEl.classList.remove('hidden');
+        if (dropEl) {
+          dropEl.classList.remove('border-[#2b3d63]');
+          dropEl.classList.add('border-rose-500', 'bg-rose-500/5');
+          dropEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast('Wajib upload bukti transfer terlebih dahulu!', 'warning');
+        return;
+      }
+
+      const btn = $('btn-submit-order');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim order...';
+
+      const code = generateOrderCode();
+      const displayPkgName = `${svc.name} • ${pr.qty.toLocaleString('id-ID')}`;
+      const newOrder = {
+        code,
+        platform: svc.platform,
+        category: svc.category,
+        packageId: svc.id,
+        packageName: displayPkgName,
+        multiplier: pr.qty / 100,
+        qty: pr.qty,
+        normalPrice: pr.normal,
+        discountPct: Number(pr.discPct.toFixed(1)),
+        discountAmount: pr.discAmt,
+        totalPrice: pr.total,
+        target,
+        startCount: startCountRaw === '' ? null : Number(startCountRaw),
+        buyerName: '-',
+        contact: '-',
+        buyerNote: '-',
+        payMethod,
+        payerRef: '-',
+        paymentProofUrl: uploadedProofDataUrl,
+        paymentProofName: uploadedProofName || 'bukti-transfer.jpg',
+        status: 'baru', // 'baru' | 'diproses' | 'selesai' | 'batal'
+        warrantyStatus: 'none', // 'none' | 'pending' | 'resolved'
+        warrantyCurrentCount: null,
+        warrantyNote: '',
+        panelOrderId: '',
+        adminNote: 'Order diterima di antrian. Sedang menunggu pengecekan pembayaran.',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        completedAt: null
+      };
+
+      try {
+        if (isCloudReady && currentUser && db) {
+          const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'smm_orders');
+          await addDoc(ordersCol, newOrder);
+        } else {
+          // Simulasi in-memory
+          allOrders.push({ id: 'sim_' + Date.now(), ...newOrder });
+          updateAdminBadge();
+        }
+
+        lastCreatedCode = code;
+        $('rcp-code').textContent = code;
+        $('rcp-pkg').textContent = displayPkgName;
+        $('rcp-qty').textContent = `${pr.qty.toLocaleString('id-ID')} ${getUnitLabel(svc)}`;
+        $('rcp-target').textContent = target;
+        $('rcp-pay').textContent = payMethod;
+        $('rcp-proof').textContent = uploadedProofDataUrl ? '✅ Terlampir' : 'Belum diunggah';
+        $('rcp-proof').className = uploadedProofDataUrl ? 'font-bold text-emerald-400 text-right' : 'font-semibold text-amber-300 text-right';
+        $('rcp-total').textContent = rp(pr.total);
+        const m = $('receipt-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+
+        // Reset form
+        $('order-form').reset();
+        clearProofUpload();
+        selectedQty = 100;
+        $('ord-qty-input').value = '100';
+        updateQtyPresetStyles();
+        updateOrderSummary();
+        renderPaymentHint();
+        showToast(`Order ${code} berhasil dikirim!`);
+      } catch (err) {
+        console.error('Submit order failed:', err);
+        showToast('Gagal menyimpan order. Coba lagi.', 'error');
+      } finally {
+        btn.disabled = !storeConfig.isOpen;
+        btn.textContent = storeConfig.isOpen ? 'Kirim Order Sekarang' : 'Toko Sedang Tutup Sementara';
+      }
+    }
+
+    function closeReceiptModal() {
+      const m = $('receipt-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function trackFromReceipt() {
+      closeReceiptModal();
+      switchView('track');
+      $('track-code-inp').value = lastCreatedCode;
+      renderTrackResult(lastCreatedCode);
+    }
+
+    // ---------- PELACAK ORDER & KLAIM GARANSI (PEMBELI) ----------
+    function handleTrackSearch(e) {
+      e.preventDefault();
+      const code = ($('track-code-inp').value || '').trim().toUpperCase();
+      if (!code) { showToast('Masukkan Kode Order dulu.', 'warning'); return; }
+      renderTrackResult(code);
+    }
+
+    function getStatusMeta(order) {
+      if (order.warrantyStatus === 'pending') {
+        return { label: 'Klaim Garansi Diproses', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' };
+      }
+      if (order.status === 'selesai') return { label: 'Selesai', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+      if (order.status === 'diproses') return { label: 'Sedang Diproses', cls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' };
+      if (order.status === 'batal') return { label: 'Dibatalkan', cls: 'bg-slate-600/30 text-slate-300 border-slate-500/40' };
+      return { label: 'Menunggu Cek Bayar', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+    }
+
+    function renderTrackResult(code) {
+      const resEl = $('track-result');
+      const empEl = $('track-empty');
+      const ord = allOrders.find(o => String(o.code || '').toUpperCase() === code.toUpperCase());
+      if (!ord) {
+        resEl.classList.add('hidden');
+        empEl.classList.remove('hidden');
+        return;
+      }
+      empEl.classList.add('hidden');
+      resEl.classList.remove('hidden');
+
+      const st = getStatusMeta(ord);
+      const stepIdx = ord.status === 'selesai' ? 3 : ord.status === 'diproses' ? 2 : ord.status === 'batal' ? 0 : 1;
+      const wDays = storeConfig.warrantyDays || 30;
+      const refDate = ord.completedAt ? new Date(ord.completedAt) : new Date(ord.createdAt);
+      const daysPassed = (Date.now() - refDate.getTime()) / (1000 * 60 * 60 * 24);
+      const canClaimWarranty = ord.status === 'selesai' && ord.warrantyStatus !== 'pending' && daysPassed <= wDays;
+
+      resEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Kode Order</p>
+            <p class="text-base font-extrabold text-white tabular-nums">${escapeHtml(ord.code)}</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-[11px] font-bold border ${st.cls}">${st.label}</span>
+        </div>
+
+        ${ord.status !== 'batal' ? `
+        <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+          <div class="p-2 rounded-lg border ${stepIdx >= 1 ? 'bg-amber-500/15 border-amber-500/40 text-amber-200 font-bold' : 'bg-[#0b1120] border-[#1f2d4a] text-slate-500'}">1. Antrian</div>
+          <div class="p-2 rounded-lg border ${stepIdx >= 2 ? 'bg-blue-500/15 border-blue-500/40 text-blue-200 font-bold' : 'bg-[#0b1120] border-[#1f2d4a] text-slate-500'}">2. Diproses</div>
+          <div class="p-2 rounded-lg border ${stepIdx >= 3 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-bold' : 'bg-[#0b1120] border-[#1f2d4a] text-slate-500'}">3. Selesai</div>
+        </div>` : ''}
+
+        <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-1.5 text-xs tabular-nums">
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Paket</span><span class="font-bold text-white text-right">${escapeHtml(ord.packageName)} (${Number(ord.qty).toLocaleString('id-ID')})</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Target</span><span class="font-semibold text-cyan-300 text-right break-all">${escapeHtml(ord.target)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Total Bayar</span><span class="font-extrabold text-emerald-400">${rp(ord.totalPrice)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Waktu Order</span><span class="text-slate-200">${fmtTime(ord.createdAt)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400">Update Terakhir</span><span class="text-slate-200">${fmtTime(ord.updatedAt)}</span></div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-blue-300">Pesan dari Admin</p>
+          <p class="text-slate-100 leading-relaxed">${escapeHtml(ord.adminNote || 'Sedang dalam pengecekan.')}</p>
+        </div>
+
+        ${isSafeImageSrc(ord.paymentProofUrl) ? `
+          <div class="p-3 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Bukti Transfer Terlampir</p>
+              <button type="button" onclick="openProofZoomById('${ord.id}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Perbesar</button>
+            </div>
+            <button type="button" onclick="openProofZoomById('${ord.id}')" class="w-full flex justify-center bg-[#121b30] rounded-xl p-1.5 border border-[#1f2d4a]">
+              <img src="${ord.paymentProofUrl}" alt="Bukti Transfer" class="max-h-40 w-auto object-contain rounded-lg" />
+            </button>
+          </div>` : `
+          <div class="p-3 rounded-xl bg-[#0b1120] border border-dashed border-[#2b3d63] flex items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-300">Belum upload bukti transfer?</span>
+            <input id="late-proof-inp-${ord.id}" type="file" accept="image/*" class="hidden" onchange="handleLateProofUpload(event, '${ord.id}')" />
+            <button type="button" onclick="document.getElementById('late-proof-inp-${ord.id}').click()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold shrink-0">📷 Upload</button>
+          </div>`}
+
+        ${ord.warrantyStatus === 'pending' ? `
+          <div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 space-y-1">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">Klaim Garansi Sedang Diproses</p>
+            <p class="leading-relaxed">Jumlah dilaporkan: <b class="text-white tabular-nums">${ord.warrantyCurrentCount ?? '-'}</b> • Catatan: ${escapeHtml(ord.warrantyNote || '-')}</p>
+          </div>` : ''}
+
+        ${ord.warrantyStatus === 'resolved' ? `
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200">
+            ✅ Klaim garansi sebelumnya sudah selesai direfill oleh admin.
+          </div>` : ''}
+
+        ${canClaimWarranty ? `
+          <div class="p-3 rounded-xl bg-[#0b1120] border border-rose-500/30 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-rose-300">Garansi Drop 30%+ Aktif</p>
+              <p class="text-[10px] text-slate-400">Masa garansi tersisa sekitar ${Math.max(0, Math.ceil(wDays - daysPassed))} hari.</p>
+            </div>
+            <button type="button" onclick="openWarrantyModal('${escapeHtml(ord.id)}')" class="min-h-[36px] px-3 rounded-lg text-[11px] font-bold bg-rose-500 hover:bg-rose-400 text-white shrink-0">Klaim Garansi</button>
+          </div>` : ''}
+      `;
+    }
+
+    function openWarrantyModal(orderId) {
+      const ord = allOrders.find(o => o.id === orderId);
+      if (!ord) return;
+      activeWarrantyOrderId = orderId;
+      $('war-order-code').textContent = ord.code;
+      $('war-order-target').textContent = ord.target;
+      $('war-current-count').value = '';
+      $('war-note').value = '';
+      const m = $('warranty-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeWarrantyModal() {
+      const m = $('warranty-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      activeWarrantyOrderId = null;
+    }
+
+    async function submitWarrantyClaim() {
+      const ord = allOrders.find(o => o.id === activeWarrantyOrderId);
+      if (!ord) return;
+      const curRaw = $('war-current-count').value.trim();
+      const note = $('war-note').value.trim();
+      if (curRaw === '' || Number(curRaw) < 0) {
+        showToast('Isi jumlah followers/likes saat ini.', 'warning');
+        return;
+      }
+      const patch = {
+        warrantyStatus: 'pending',
+        warrantyCurrentCount: Number(curRaw),
+        warrantyNote: note || '-',
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        if (isCloudReady && currentUser && db) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_orders', ord.id), patch);
+        } else {
+          Object.assign(ord, patch);
+          updateAdminBadge();
+        }
+        closeWarrantyModal();
+        renderTrackResult(ord.code);
+        showToast('Klaim garansi terkirim ke dashboard admin!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal mengirim klaim.', 'error');
+      }
+    }
+
+    // ---------- AUTH & DASHBOARD ADMIN ----------
+    function renderAdminAuthView() {
+      const setup = $('admin-setup-card');
+      const login = $('admin-login-card');
+      const dash = $('admin-dashboard');
+      setup.classList.add('hidden');
+      login.classList.add('hidden');
+      dash.classList.add('hidden');
+
+      if (!adminConfig || !adminConfig.pinHash) {
+        $('setup-shop-name').value = storeConfig.shopName || 'DigitalFlow';
+        setup.classList.remove('hidden');
+      } else if (!isAdminUnlocked) {
+        login.classList.remove('hidden');
+      } else {
+        dash.classList.remove('hidden');
+        renderAdminOrders();
+        renderSettingsForm();
+      }
+    }
+
+    async function handleAdminSetup(e) {
+      e.preventDefault();
+      const shopName = $('setup-shop-name').value.trim() || 'BoostKu Store';
+      const p1 = $('setup-pin-1').value.trim();
+      const p2 = $('setup-pin-2').value.trim();
+      const errEl = $('setup-err');
+      errEl.classList.add('hidden');
+
+      if (p1.length < 6) {
+        errEl.textContent = 'PIN minimal 6 karakter/angka.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (p1 !== p2) {
+        errEl.textContent = 'Konfirmasi PIN tidak cocok.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const salt = randomSalt();
+      const pinHash = await hashPin(p1, salt);
+      const newAdmin = {
+        pinHash,
+        salt,
+        ownerUid: currentUser?.uid || 'local-owner',
+        createdAt: new Date().toISOString()
+      };
+      const newStore = { ...storeConfig, shopName };
+
+      try {
+        if (isCloudReady && currentUser && db) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_config', 'admin'), newAdmin);
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_config', 'store'), newStore);
+        }
+        adminConfig = newAdmin;
+        storeConfig = newStore;
+        isAdminUnlocked = true;
+        renderStoreHeader();
+        renderAdminAuthView();
+        showToast('PIN Admin berhasil dibuat & Dashboard aktif!');
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = 'Gagal menyimpan pengaturan admin.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const pin = $('login-pin').value.trim();
+      const errEl = $('login-err');
+      errEl.classList.add('hidden');
+      if (!adminConfig?.pinHash) { renderAdminAuthView(); return; }
+
+      const computed = await hashPin(pin, adminConfig.salt);
+      if (computed === adminConfig.pinHash) {
+        isAdminUnlocked = true;
+        $('login-pin').value = '';
+        renderAdminAuthView();
+        showToast('Dashboard terbuka!');
+      } else {
+        errEl.textContent = 'PIN salah! Silakan coba lagi.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function lockAdmin() {
+      exitAdminMode();
+      showToast('Dashboard dikunci & tab Admin disembunyikan.');
+    }
+
+    function switchAdminSubTab(tab) {
+      const qBtn = $('atab-queue'), sBtn = $('atab-settings');
+      const qDiv = $('admin-sub-queue'), sDiv = $('admin-sub-settings');
+      if (tab === 'queue') {
+        qBtn.className = 'min-h-[40px] px-4 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        sBtn.className = 'min-h-[40px] px-4 rounded-xl text-xs font-semibold bg-[#121b30] border border-[#1f2d4a] text-slate-400 hover:text-white';
+        qDiv.classList.remove('hidden'); sDiv.classList.add('hidden');
+      } else {
+        sBtn.className = 'min-h-[40px] px-4 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        qBtn.className = 'min-h-[40px] px-4 rounded-xl text-xs font-semibold bg-[#121b30] border border-[#1f2d4a] text-slate-400 hover:text-white';
+        sDiv.classList.remove('hidden'); qDiv.classList.add('hidden');
+        renderSettingsForm();
+      }
+    }
+
+    function updateAdminBadge() {
+      const needAction = allOrders.filter(o => o.status === 'baru' || o.warrantyStatus === 'pending').length;
+      const badge = $('hdr-admin-badge');
+      if (needAction > 0) {
+        badge.textContent = needAction;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function setAdminFilter(f) {
+      adminFilter = f;
+      document.querySelectorAll('.adm-fbtn').forEach(b => {
+        b.className = b.dataset.f === f
+          ? 'adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#1f2d4a] text-white'
+          : 'adm-fbtn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b1120] border border-[#1f2d4a] text-slate-300';
+      });
+      renderAdminOrders();
+    }
+
+    function renderAdminOrders() {
+      if (!isAdminUnlocked) return;
+      const cntBaru = allOrders.filter(o => o.status === 'baru').length;
+      const cntProses = allOrders.filter(o => o.status === 'diproses').length;
+      const cntGaransi = allOrders.filter(o => o.warrantyStatus === 'pending').length;
+      const cntSelesai = allOrders.filter(o => o.status === 'selesai').length;
+      const omzet = allOrders
+        .filter(o => o.status === 'selesai')
+        .reduce((acc, o) => acc + (Number(o.totalPrice) || 0), 0);
+
+      $('kpi-baru').textContent = cntBaru;
+      $('kpi-proses').textContent = cntProses;
+      $('kpi-garansi').textContent = cntGaransi;
+      $('kpi-selesai').textContent = cntSelesai;
+      $('kpi-omzet').textContent = rp(omzet);
+
+      const q = ($('adm-search').value || '').trim().toLowerCase();
+      const sortMode = $('adm-sort').value;
+
+      let filtered = allOrders.filter(o => {
+        if (adminFilter === 'garansi' && o.warrantyStatus !== 'pending') return false;
+        if (adminFilter !== 'all' && adminFilter !== 'garansi' && o.status !== adminFilter) return false;
+        if (q) {
+          const hay = `${o.code} ${o.target} ${o.buyerName} ${o.payerRef} ${o.packageName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        // Prioritaskan klaim garansi jika di tab "Semua"
+        const ta = new Date(a.createdAt || 0).getTime();
+        const tb = new Date(b.createdAt || 0).getTime();
+        return sortMode === 'fifo' ? ta - tb : tb - ta;
+      });
+
+      const listEl = $('admin-orders-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="card p-6 text-center text-xs text-slate-400">Belum ada order pada filter ini.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((o, idx) => {
+        const st = getStatusMeta(o);
+        const pm = getPlatformMeta(o.platform);
+        return `<div class="card p-3.5 space-y-2.5 ${o.warrantyStatus === 'pending' ? 'border-rose-500/50' : o.status === 'baru' ? 'border-amber-500/35' : ''}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${pm.badgeCls}">${pm.short}</span>
+                <span class="text-xs font-extrabold text-white tabular-nums">${escapeHtml(o.code)}</span>
+                <span class="text-[10px] text-slate-500">• ${fmtTime(o.createdAt)}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-100 mt-1">${escapeHtml(o.packageName)} <span class="text-emerald-400 tabular-nums">(${Number(o.qty).toLocaleString('id-ID')})</span></p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${st.cls}">${st.label}</span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-[#0b1120] border border-[#1f2d4a] flex items-center justify-between gap-2 text-[11px]">
+            <div class="min-w-0">
+              <p class="text-cyan-300 font-bold break-all">${escapeHtml(o.target)}</p>
+              <p class="text-slate-400 mt-0.5">${o.buyerName && o.buyerName !== '-' && o.buyerName !== o.payerRef ? `Pembeli: <b class="text-slate-200">${escapeHtml(o.buyerName)}</b> • ` : ''}Bayar: <b class="text-slate-200">${escapeHtml(o.payMethod)}</b>${o.payerRef && o.payerRef !== '-' ? ` (${escapeHtml(o.payerRef)})` : ''}</p>
+            </div>
+            <button type="button" onclick="copyText('${escapeHtml(o.target).replace(/'/g, "\\'")}', 'Target disalin!')" class="px-2.5 py-1.5 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-slate-200 font-bold shrink-0">Salin</button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-extrabold text-emerald-400 tabular-nums">${rp(o.totalPrice)}</span>
+              ${isSafeImageSrc(o.paymentProofUrl)
+                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🧾 Ada Bukti</span>`
+                : `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-700/40 text-slate-400 border border-[#1f2d4a]">Tanpa Bukti</span>`}
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${o.panelOrderId ? `<span class="text-[10px] px-2 py-1 rounded bg-[#0b1120] text-slate-300 border border-[#1f2d4a] truncate max-w-[110px]">#${escapeHtml(o.panelOrderId)}</span>` : ''}
+              <button type="button" onclick="openProcessModal('${o.id}')" class="min-h-[36px] px-3.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Proses</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ---------- MODAL PROSES 1-PER-1 ----------
+    function openProcessModal(orderId) {
+      const o = allOrders.find(x => x.id === orderId);
+      if (!o) return;
+      activeOrderId = orderId;
+      const st = getStatusMeta(o);
+
+      $('pm-code').textContent = o.code;
+      $('pm-status-badge').textContent = st.label;
+      $('pm-status-badge').className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${st.cls}`;
+      $('pm-pkg').textContent = String(o.packageName || '').includes('•')
+        ? o.packageName
+        : `${o.packageName}${o.multiplier > 1 ? ` (×${o.multiplier})` : ''}`;
+      $('pm-copy-qty').textContent = `${Number(o.qty).toLocaleString('id-ID')} ⧉`;
+      $('pm-copy-qty').onclick = () => copyText(String(o.qty), `Qty ${o.qty} disalin!`);
+      $('pm-target').textContent = o.target;
+      $('pm-copy-target').onclick = () => copyText(o.target, 'Target disalin!');
+      $('pm-total').textContent = rp(o.totalPrice);
+      $('pm-pay-method').textContent = o.payMethod;
+      $('pm-time').textContent = fmtTime(o.createdAt);
+      const pmPayer = $('pm-payer');
+      if (o.payerRef && o.payerRef !== '-') {
+        pmPayer.textContent = `Ref lama: ${o.payerRef}`;
+        pmPayer.classList.remove('hidden');
+      } else {
+        pmPayer.textContent = '';
+        pmPayer.classList.add('hidden');
+      }
+      $('pm-start-count').textContent = o.startCount !== null && o.startCount !== undefined ? Number(o.startCount).toLocaleString('id-ID') : 'Tidak diisi';
+      const legacyParts = [];
+      if (o.buyerName && o.buyerName !== '-' && o.buyerName !== o.payerRef) legacyParts.push(o.buyerName);
+      if (o.contact && o.contact !== '-') legacyParts.push(o.contact);
+      if (o.buyerNote && o.buyerNote !== '-') legacyParts.push(o.buyerNote);
+      if (legacyParts.length) {
+        $('pm-legacy-info').textContent = legacyParts.join(' • ');
+        $('pm-legacy-row').classList.remove('hidden');
+      } else {
+        $('pm-legacy-row').classList.add('hidden');
+      }
+      $('pm-panel-id').value = o.panelOrderId || '';
+      $('pm-admin-note').value = o.adminNote || '';
+
+      // Tampilkan bukti transfer pembeli bila tersedia
+      const hasProof = isSafeImageSrc(o.paymentProofUrl);
+      if (hasProof) {
+        $('pm-proof-img-wrap').classList.remove('hidden');
+        $('pm-proof-zoom-btn').classList.remove('hidden');
+        $('pm-proof-empty').classList.add('hidden');
+        $('pm-proof-img').src = o.paymentProofUrl;
+        $('pm-proof-name').textContent = o.paymentProofName || 'bukti-transfer.jpg';
+        $('pm-proof-zoom-btn').onclick = () => openProofZoomById(o.id);
+        $('pm-proof-thumb-btn').onclick = () => openProofZoomById(o.id);
+      } else {
+        $('pm-proof-img-wrap').classList.add('hidden');
+        $('pm-proof-zoom-btn').classList.add('hidden');
+        $('pm-proof-empty').classList.remove('hidden');
+        $('pm-proof-img').src = '';
+      }
+
+      const wAlert = $('pm-warranty-alert');
+      if (o.warrantyStatus === 'pending') {
+        wAlert.classList.remove('hidden');
+        $('pm-warranty-detail').textContent = `Jumlah awal: ${o.startCount ?? '-'} • Dilaporkan saat ini: ${o.warrantyCurrentCount ?? '-'} • Catatan: ${o.warrantyNote || '-'}`;
+      } else {
+        wAlert.classList.add('hidden');
+      }
+
+      const m = $('process-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeProcessModal() {
+      const m = $('process-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      activeOrderId = null;
+    }
+
+    function openNextPendingOrder() {
+      const queue = allOrders
+        .filter(o => o.warrantyStatus === 'pending' || o.status === 'baru' || o.status === 'diproses')
+        .sort((a, b) => {
+          // Prioritas: Garansi → Baru → Diproses (FIFO)
+          const prio = (x) => x.warrantyStatus === 'pending' ? 0 : x.status === 'baru' ? 1 : 2;
+          if (prio(a) !== prio(b)) return prio(a) - prio(b);
+          return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+        });
+      if (!queue.length) {
+        showToast('Mantap! Tidak ada antrian yang menunggu.');
+        return;
+      }
+      // Lompat ke order berikutnya selain yang sedang dibuka
+      const curIdx = queue.findIndex(x => x.id === activeOrderId);
+      const nextOrd = curIdx >= 0 && queue.length > 1 ? queue[(curIdx + 1) % queue.length] : queue[0];
+      openProcessModal(nextOrd.id);
+    }
+
+    async function updateActiveOrderStatus(newStatus) {
+      const o = allOrders.find(x => x.id === activeOrderId);
+      if (!o) return;
+
+      const defaultMsg = {
+        diproses: 'Pembayaran terverifikasi. Pesanan sedang diproses di server.',
+        selesai: o.warrantyStatus === 'pending'
+          ? 'Refill garansi telah selesai diproses. Terima kasih!'
+          : 'Pesanan selesai! Terima kasih sudah order. Garansi aktif sesuai ketentuan.',
+        batal: 'Pesanan dibatalkan. Jika ada kendala pembayaran, hubungi admin.'
+      };
+
+      const adminNoteInput = $('pm-admin-note').value.trim();
+      const useNote = adminNoteInput && adminNoteInput !== o.adminNote ? adminNoteInput : defaultMsg[newStatus];
+      const patch = {
+        status: newStatus,
+        panelOrderId: $('pm-panel-id').value.trim(),
+        adminNote: useNote,
+        updatedAt: new Date().toISOString()
+      };
+      if (newStatus === 'selesai') {
+        patch.completedAt = new Date().toISOString();
+        if (o.warrantyStatus === 'pending') patch.warrantyStatus = 'resolved';
+      }
+
+      try {
+        if (isCloudReady && currentUser && db) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_orders', o.id), patch);
+        } else {
+          Object.assign(o, patch);
+          updateAdminBadge();
+          renderAdminOrders();
+        }
+        showToast(`Status ${o.code} → ${newStatus.toUpperCase()}`);
+        openProcessModal(o.id);
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memperbarui status.', 'error');
+      }
+    }
+
+    async function saveActiveOrderNotesOnly() {
+      const o = allOrders.find(x => x.id === activeOrderId);
+      if (!o) return;
+      const patch = {
+        panelOrderId: $('pm-panel-id').value.trim(),
+        adminNote: $('pm-admin-note').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        if (isCloudReady && currentUser && db) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_orders', o.id), patch);
+        } else {
+          Object.assign(o, patch);
+          renderAdminOrders();
+        }
+        showToast('Catatan tersimpan!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menyimpan catatan.', 'error');
+      }
+    }
+
+    function askDeleteActiveOrder() {
+      const o = allOrders.find(x => x.id === activeOrderId);
+      if (!o) return;
+      openConfirmModal(
+        'Hapus Order?',
+        `Order ${o.code} (${o.target}) akan dihapus permanen dari daftar.`,
+        'Ya, Hapus',
+        async () => {
+          try {
+            if (isCloudReady && currentUser && db) {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_orders', o.id));
+            } else {
+              allOrders = allOrders.filter(x => x.id !== o.id);
+              updateAdminBadge();
+              renderAdminOrders();
+            }
+            closeProcessModal();
+            showToast('Order dihapus.');
+          } catch (err) {
+            console.error(err);
+            showToast('Gagal menghapus order.', 'error');
+          }
+        }
+      );
+    }
+
+    function exportOrdersCSV() {
+      if (!allOrders.length) { showToast('Belum ada order untuk diekspor.', 'warning'); return; }
+      const headers = ['Kode', 'Waktu', 'Status', 'Garansi', 'Platform', 'Paket', 'Qty', 'Total_Rp', 'Target', 'Pembeli', 'Kontak', 'Metode', 'Pengirim_Ref', 'Bukti_Transfer', 'ID_Panel', 'Catatan_Admin'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = allOrders
+        .slice()
+        .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
+        .map(o => [o.code, o.createdAt, o.status, o.warrantyStatus, o.platform, o.packageName, o.qty, o.totalPrice, o.target, o.buyerName, o.contact, o.payMethod, o.payerRef, isSafeImageSrc(o.paymentProofUrl) ? 'Ada' : 'Belum', o.panelOrderId, o.adminNote].map(esc).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `orderan_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('File CSV berhasil diunduh!');
+    }
+
+    // ---------- PENGATURAN TOKO & HARGA ----------
+    function renderSettingsForm() {
+      $('set-shop-name').value = storeConfig.shopName || 'DigitalFlow';
+      $('set-shop-open').value = String(storeConfig.isOpen !== false);
+      $('set-warranty-days').value = storeConfig.warrantyDays || 30;
+      $('set-pay-qris').value = storeConfig.payInfo?.['QRIS'] || '';
+
+      const savedQris = String(storeConfig.qrisImageUrl || '').trim();
+      if (savedQris.startsWith('data:image/')) {
+        uploadedQrisDataUrl = savedQris;
+        $('set-qris-url').value = '';
+        const kb = Math.round((savedQris.length * 0.75) / 1024);
+        $('set-qris-status').textContent = `✅ Foto QRIS terpasang dari galeri (~${kb} KB).`;
+      } else {
+        uploadedQrisDataUrl = '';
+        $('set-qris-url').value = savedQris;
+        $('set-qris-status').textContent = savedQris
+          ? 'Memakai link/path foto di bawah — atau upload langsung dari galeri HP biar otomatis tampil.'
+          : 'Belum ada foto QRIS. Tekan tombol hijau di atas untuk upload dari galeri HP.';
+      }
+
+      $('set-qris-merchant').value = storeConfig.qrisMerchant || 'DIGITALFLOW, BNJRMSN';
+      $('set-qris-nmid').value = storeConfig.qrisNmid || 'ID1026533887299';
+      $('set-discount-mode').value = storeConfig.discountMode === 'step_pct' ? 'step_pct' : 'target_1k';
+      $('set-step-disc').value = storeConfig.stepDiscountPct ?? 3.7;
+      $('set-max-disc').value = storeConfig.maxDiscountPct ?? 35;
+
+      const list = storeConfig.services || DEFAULT_SERVICES;
+      $('settings-prices-list').innerHTML = list.map(p => `
+        <div class="p-2.5 rounded-xl bg-[#0b1120] border border-[#1f2d4a] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+              <input type="checkbox" data-svc-active="${p.id}" ${p.active !== false ? 'checked' : ''} class="w-4 h-4 accent-emerald-500 shrink-0" />
+              <input type="text" data-svc-name="${p.id}" value="${escapeHtml(p.name)}" oninput="renderSettingsPricePreview()" class="w-full min-w-0 min-h-[32px] px-2 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs font-bold text-white focus:border-emerald-500 focus:outline-none" />
+            </label>
+            <button type="button" onclick="deleteService('${p.id}')" title="Hapus produk" class="min-h-[32px] px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[10px] font-bold shrink-0">Hapus</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pl-6">
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider ${getPlatformMeta(p.platform).badgeCls}">${getPlatformMeta(p.platform).short} • ${getUnitLabel(p)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <label class="flex items-center gap-1 text-[10px] text-slate-400">
+                <span>100:</span>
+                <input type="number" data-svc-base="${p.id}" value="${p.base100}" min="50" step="50" oninput="renderSettingsPricePreview()" class="w-20 min-h-[34px] px-2 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs font-bold text-emerald-400 text-right tabular-nums" />
+              </label>
+              <label class="flex items-center gap-1 text-[10px] text-slate-400">
+                <span>1.000:</span>
+                <input type="number" data-svc-1k="${p.id}" value="${p.price1k}" min="100" step="100" oninput="renderSettingsPricePreview()" class="w-24 min-h-[34px] px-2 rounded-lg bg-[#121b30] border border-[#1f2d4a] text-xs font-bold text-cyan-300 text-right tabular-nums" />
+              </label>
+            </div>
+          </div>
+        </div>`).join('');
+
+      onDiscountModeChange();
+      previewAdminQris();
+    }
+
+    function readDraftConfigFromSettings() {
+      const list = (storeConfig.services || DEFAULT_SERVICES).map(p => ({
+        ...p,
+        name: (document.querySelector(`[data-svc-name="${p.id}"]`)?.value || p.name).trim() || p.name,
+        base100: Math.max(50, Number(document.querySelector(`[data-svc-base="${p.id}"]`)?.value) || p.base100),
+        price1k: Math.max(100, Number(document.querySelector(`[data-svc-1k="${p.id}"]`)?.value) || p.price1k),
+        active: document.querySelector(`[data-svc-active="${p.id}"]`)?.checked ?? true
+      }));
+      return {
+        ...storeConfig,
+        discountMode: $('set-discount-mode').value === 'step_pct' ? 'step_pct' : 'target_1k',
+        stepDiscountPct: Math.max(0, Math.min(20, Number($('set-step-disc').value) || 0)),
+        maxDiscountPct: Math.max(0, Math.min(80, Number($('set-max-disc').value) || 0)),
+        services: list
+      };
+    }
+
+    function addNewService() {
+      const name = ($('new-svc-name').value || '').trim();
+      const rawPlat = $('new-svc-platform').value;
+      const platform = ['instagram', 'tiktok', 'whatsapp', 'youtube'].includes(rawPlat) ? rawPlat : 'instagram';
+      const category = $('new-svc-category').value === 'likes' ? 'likes' : 'followers';
+      const base100 = Math.max(50, Number($('new-svc-base').value) || 0);
+      const price1k = Math.max(100, Number($('new-svc-1k').value) || 0);
+
+      if (!name) {
+        showToast('Isi nama layanan dulu.', 'warning');
+        return;
+      }
+      if (base100 < 50 || price1k < base100) {
+        showToast('Isi harga 100 (>=50) dan harga 1.000 (>= harga 100).', 'warning');
+        return;
+      }
+
+      // Simpan perubahan input produk yang sedang diedit agar tidak hilang
+      const draft = readDraftConfigFromSettings();
+      const newId = `svc_${Date.now().toString(36)}`;
+      draft.services.push({ id: newId, platform, category, name, base100, price1k, active: true });
+      storeConfig = draft;
+
+      $('new-svc-name').value = '';
+      $('new-svc-base').value = '';
+      $('new-svc-1k').value = '';
+      renderSettingsForm();
+      renderPackages();
+      showToast(`"${name}" ditambahkan! Tekan "Simpan Pengaturan Toko" agar permanen.`);
+    }
+
+    function deleteService(id) {
+      const draft = readDraftConfigFromSettings();
+      if (draft.services.length <= 1) {
+        showToast('Minimal harus ada 1 produk di toko.', 'warning');
+        return;
+      }
+      const target = draft.services.find(s => s.id === id);
+      if (!target) return;
+
+      openConfirmModal(
+        'Hapus Produk?',
+        `Produk "${target.name}" akan dihapus dari daftar layanan. Tekan "Simpan Pengaturan Toko" setelahnya untuk menyimpan permanen.`,
+        'Ya, Hapus',
+        () => {
+          draft.services = draft.services.filter(s => s.id !== id);
+          storeConfig = draft;
+          if (selectedPkgId === id && draft.services.length) {
+            selectedPkgId = draft.services[0].id;
+          }
+          renderSettingsForm();
+          renderPackages();
+          showToast(`"${target.name}" dihapus. Jangan lupa tekan Simpan!`);
+        }
+      );
+    }
+
+    function compressImageToDataUrl(img, maxW, quality) {
+      const ratio = img.width > maxW ? maxW / img.width : 1;
+      const w = Math.max(1, Math.round(img.width * ratio));
+      const h = Math.max(1, Math.round(img.height * ratio));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    function handleQrisFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar (JPG / PNG / WebP).', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let dataUrl = compressImageToDataUrl(img, 640, 0.78);
+            if (dataUrl.length > 280000) {
+              dataUrl = compressImageToDataUrl(img, 480, 0.65);
+            }
+            if (dataUrl.length > 450000) {
+              showToast('Ukuran foto masih terlalu besar, pakai screenshot QRIS yang lebih kecil.', 'error');
+              return;
+            }
+            uploadedQrisDataUrl = dataUrl;
+            $('set-qris-url').value = '';
+            const kb = Math.round((dataUrl.length * 0.75) / 1024);
+            $('set-qris-status').textContent = `✅ Foto siap disimpan (~${kb} KB). Tekan "Simpan Pengaturan Toko" di bawah supaya tampil di halaman Pesan.`;
+            previewAdminQris();
+            showToast('Foto QRIS dimuat! Jangan lupa tekan Simpan.');
+          } catch (err) {
+            console.error(err);
+            showToast('Gagal memproses gambar QRIS.', 'error');
+          }
+        };
+        img.onerror = () => showToast('File gambar tidak bisa dibaca.', 'error');
+        img.src = reader.result;
+      };
+      reader.onerror = () => showToast('Gagal membaca file dari galeri.', 'error');
+      reader.readAsDataURL(file);
+    }
+
+    function onAdminQrisUrlInput() {
+      if ($('set-qris-url').value.trim()) {
+        uploadedQrisDataUrl = '';
+        $('set-qris-status').textContent = 'Memakai link/path foto manual. Tekan Simpan Pengaturan Toko untuk menerapkan.';
+      }
+      previewAdminQris();
+    }
+
+    function clearAdminQrisImage() {
+      uploadedQrisDataUrl = '';
+      $('set-qris-url').value = '';
+      const f = $('set-qris-file');
+      if (f) f.value = '';
+      $('set-qris-status').textContent = 'Foto QRIS dikosongkan. Tekan "Simpan Pengaturan Toko" untuk menyimpan perubahan.';
+      previewAdminQris();
+    }
+
+    function previewAdminQris() {
+      const url = uploadedQrisDataUrl || ($('set-qris-url').value || '').trim();
+      const wrap = $('set-qris-preview-wrap');
+      const img = $('set-qris-preview');
+      if (!url) { wrap.classList.add('hidden'); return; }
+      img.onload = () => wrap.classList.remove('hidden');
+      img.onerror = () => wrap.classList.add('hidden');
+      img.src = url;
+    }
+
+    function onDiscountModeChange() {
+      const mode = $('set-discount-mode').value;
+      const isStep = mode === 'step_pct';
+      $('wrap-step-disc').classList.toggle('hidden', !isStep);
+      $('wrap-max-disc').classList.toggle('hidden', !isStep);
+      $('discount-mode-note').textContent = isStep
+        ? 'Diskon majemuk dihitung tiap tambahan +100 unit (contoh: 3,7% → 1.000 Followers IG sekitar Rp21.400, lebih murah dari 27k). Cek tabel preview di bawah biar tetap aman buat modalmu.'
+        : 'Harga bergerak mulus dari harga 100 ke harga 1.000 (contoh: Followers IG 100 = Rp3.000 → 1.000 = Rp27.000). Di atas 1.000 memakai tarif grosir per 1.000.';
+      renderSettingsPricePreview();
+    }
+
+    function renderSettingsPricePreview() {
+      const wrap = $('settings-price-preview');
+      if (!wrap) return;
+      const draft = readDraftConfigFromSettings();
+      const qs = [100, 200, 500, 1000, 2000];
+      wrap.innerHTML = draft.services.map(s => {
+        const cols = qs.map(q => `<span class="text-slate-300">${q >= 1000 ? (q / 1000) + 'k' : q}: <b class="text-emerald-400">${rp(calcServicePrice(s, q, draft).total)}</b></span>`).join(' • ');
+        return `<div class="p-2 rounded-lg bg-[#121b30] border border-[#1f2d4a]"><p class="font-bold text-white mb-0.5">${escapeHtml(s.name)}</p><p class="text-[10px] leading-relaxed">${cols}</p></div>`;
+      }).join('');
+    }
+
+    function resetDefaultPrices() {
+      storeConfig.services = DEFAULT_SERVICES.map(s => ({ ...s }));
+      storeConfig.discountMode = 'target_1k';
+      storeConfig.stepDiscountPct = 3.7;
+      storeConfig.maxDiscountPct = 35;
+      renderSettingsForm();
+      showToast('Harga di form dikembalikan ke default (tekan Simpan untuk menerapkan).');
+    }
+
+    async function saveStoreSettings() {
+      const draft = readDraftConfigFromSettings();
+      const nextCfg = {
+        shopName: $('set-shop-name').value.trim() || 'DigitalFlow',
+        isOpen: $('set-shop-open').value === 'true',
+        warrantyDays: Math.max(1, Number($('set-warranty-days').value) || 30),
+        qrisImageUrl: uploadedQrisDataUrl || $('set-qris-url').value.trim(),
+        qrisMerchant: $('set-qris-merchant').value.trim() || 'DIGITALFLOW, BNJRMSN',
+        qrisNmid: $('set-qris-nmid').value.trim() || 'ID1026533887299',
+        qrisTerminal: storeConfig.qrisTerminal || 'A01',
+        qrisIssuer: storeConfig.qrisIssuer || '93600914',
+        discountMode: draft.discountMode,
+        stepDiscountPct: draft.stepDiscountPct,
+        maxDiscountPct: draft.maxDiscountPct,
+        payInfo: {
+          'QRIS': $('set-pay-qris').value.trim() || DEFAULT_STORE_CONFIG.payInfo['QRIS']
+        },
+        services: draft.services
+      };
+
+      try {
+        if (isCloudReady && currentUser && db) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_config', 'store'), nextCfg);
+        }
+        storeConfig = nextCfg;
+        renderStoreHeader();
+        renderPackages();
+        renderPaymentHint();
+        showToast('Pengaturan toko, QRIS & pricelist disimpan!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menyimpan pengaturan.', 'error');
+      }
+    }
+
+    async function changeAdminPin() {
+      const oldPin = $('chg-pin-old').value.trim();
+      const newPin = $('chg-pin-new').value.trim();
+      if (!oldPin || newPin.length < 6) {
+        showToast('Isi PIN lama & PIN baru (min. 6 karakter).', 'warning');
+        return;
+      }
+      const checkHash = await hashPin(oldPin, adminConfig?.salt || '');
+      if (checkHash !== adminConfig?.pinHash) {
+        showToast('PIN lama salah!', 'error');
+        return;
+      }
+      const salt = randomSalt();
+      const pinHash = await hashPin(newPin, salt);
+      const nextAdmin = { ...adminConfig, pinHash, salt, updatedAt: new Date().toISOString() };
+      try {
+        if (isCloudReady && currentUser && db) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'smm_config', 'admin'), nextAdmin);
+        }
+        adminConfig = nextAdmin;
+        $('chg-pin-old').value = '';
+        $('chg-pin-new').value = '';
+        showToast('PIN Admin berhasil diperbarui!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memperbarui PIN.', 'error');
+      }
+    }
+
+    // ---------- RENDER AWAL & EXPOSE GLOBAL HANDLERS ----------
+    function renderAll() {
+      renderStoreHeader();
+      renderPackages();
+      renderPaymentHint();
+      updateAdminBadge();
+      renderAdminAuthView();
+    }
+
+    Object.assign(window, {
+      switchView, filterPlatform, selectPackage, setOrderQty, changeQty,
+      onCustomQtyInput, toggleTierTable, renderPaymentHint,
+      handleSecretAdminTap, exitAdminMode, copyBuyerLink, copyAdminLink,
+      onQrisImgLoad, onQrisImgError, openQrisZoom, closeQrisZoom, copyQrisNmid,
+      copyCurrentPaymentDest, handleOrderSubmit,
+      closeReceiptModal, trackFromReceipt, handleTrackSearch,
+      openWarrantyModal, closeWarrantyModal, submitWarrantyClaim,
+      handleAdminSetup, handleAdminLogin, lockAdmin, switchAdminSubTab,
+      setAdminFilter, renderAdminOrders, openProcessModal, closeProcessModal,
+      openNextPendingOrder, updateActiveOrderStatus, saveActiveOrderNotesOnly,
+      askDeleteActiveOrder, exportOrdersCSV, resetDefaultPrices,
+      addNewService, deleteService,
+      onDiscountModeChange, renderSettingsPricePreview, previewAdminQris,
+      handleQrisFileUpload, onAdminQrisUrlInput, clearAdminQrisImage,
+      handleProofFileUpload, clearProofUpload, openProofZoom, closeProofZoom,
+      openOrderProofZoom, openProofZoomById, handleLateProofUpload,
+      saveStoreSettings, changeAdminPin, copyText, closeConfirmModal
+    });
+
+    // Bind tombol navigasi utama
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.addEventListener('click', () => switchView(b.dataset.view));
+    });
+    window.addEventListener('hashchange', checkAdminRoute);
+
+    renderAll();
+    checkAdminRoute();
+    initCloud();
+  </script>
+</body>
+</html>
